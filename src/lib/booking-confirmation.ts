@@ -36,6 +36,11 @@ export type BookingFacts = {
    * written in it. The owner's messages are always English.
    */
   language?: string;
+  /**
+   * When an unpaid hold runs out, as a time of day in the business's timezone
+   * ("1:00 PM"). Only on a held booking, and only in the owner's copy.
+   */
+  holdEndsLabel?: string;
 };
 
 /** The customer's copy, in English or Spanish. English is the fallback. */
@@ -193,13 +198,18 @@ export function ownerBookingSms(
     [
       // A held time is not a booking yet, and telling the owner it is means he
       // plans a day around an appointment that may never be paid for.
+      // It also says whose move it is: the customer has a pay link, and the
+      // owner will hear again before the hold runs out.
       state === "held"
-        ? `Held (unpaid): ${facts.slotLabel}.`
+        ? `Held (unpaid), waiting on the customer to pay the ${facts.diagnosticFee} fee: ${facts.slotLabel}.`
         : state === "needs_review"
           ? `Action needed — booking needs review: ${facts.slotLabel}. Nothing is confirmed.`
           : `${facts.paid ? "Confirmed (paid)" : "New booking"}: ${facts.slotLabel}.`,
       facts.contactName ? ` ${facts.contactName}.` : "",
       address ? ` ${address}.` : "",
+      state === "held"
+        ? ` Pay link sent${facts.holdEndsLabel ? `; hold ends ${facts.holdEndsLabel}` : ""}.`
+        : "",
       facts.description ? ` "${clip(facts.description, 75)}"` : "",
     ].join(""),
     SMS_LIMIT,
@@ -248,7 +258,7 @@ export function ownerBookingEmail(
     facts.contactName ? `${squash(facts.contactName)}${facts.customerPhone ? ` — ${facts.customerPhone}` : ""}` : "",
     "",
     state === "held"
-      ? "Status: Held and unpaid. This is not a confirmed booking yet."
+      ? `Status: Held and unpaid. This is not a confirmed booking yet. The customer was sent a pay link${facts.holdEndsLabel ? `, and the hold ends at ${facts.holdEndsLabel}` : ""}.`
       : state === "needs_review"
         ? "Status: Action needed. Automatic booking could not be completed, and no appointment is confirmed."
         : "Status: Confirmed.",
@@ -268,7 +278,7 @@ export function ownerBookingEmail(
       ? `<p style="margin:0 0 16px">${escapeHtml(squash(facts.contactName))}${facts.customerPhone ? ` — <a href="tel:${escapeHtml(facts.customerPhone.replace(/[^\d+]/g, ""))}">${escapeHtml(facts.customerPhone)}</a>` : ""}</p>`
       : "",
     state === "held"
-      ? "<p><strong>Status: Held and unpaid.</strong> This is not a confirmed booking yet.</p>"
+      ? `<p><strong>Status: Held and unpaid.</strong> This is not a confirmed booking yet. The customer was sent a pay link${facts.holdEndsLabel ? `, and the hold ends at ${escapeHtml(facts.holdEndsLabel)}` : ""}.</p>`
       : state === "needs_review"
         ? "<p><strong>Status: Action needed.</strong> Automatic booking could not be completed, and no appointment is confirmed.</p>"
         : "<p><strong>Status: Confirmed.</strong></p>",
@@ -300,6 +310,63 @@ export function ownerBookingEmail(
           ? "Action needed"
           : "New booking"
     }: ${facts.slotLabel}${who}`,
+    text: lines.join("\n"),
+    html,
+  };
+}
+
+export type OwnerNudgeKind = "payment_reminder" | "hold_ended";
+
+/**
+ * The owner's follow-up about an unpaid hold: a reminder while there is still
+ * time to help the customer pay, or word that the hold ran out.
+ *
+ * Leads with the action, because the point of this text is a phone call. The
+ * customer's number is in it so the call is one tap from the lock screen.
+ */
+export function ownerNudgeSms(kind: OwnerNudgeKind, facts: BookingFacts): string {
+  const who = facts.contactName ? squash(facts.contactName) : "The customer";
+  const call = facts.customerPhone ? ` Call ${facts.customerPhone}` : " Call them";
+  return clip(
+    kind === "payment_reminder"
+      ? `Still unpaid: ${who}, ${facts.slotLabel}.${facts.holdEndsLabel ? ` Hold ends ${facts.holdEndsLabel}.` : ""}${call} to help them pay, or resend the pay link from Booking requests.`
+      : `Hold ended unpaid: ${who}, ${facts.slotLabel}. The time is free again.${call}, then book or dismiss it in Booking requests.`,
+    SMS_LIMIT,
+  );
+}
+
+export function ownerNudgeEmail(
+  kind: OwnerNudgeKind,
+  facts: BookingFacts,
+  requestsUrl?: string,
+): EmailBody {
+  const who = facts.contactName ? squash(facts.contactName) : "The customer";
+  const address = [facts.addressLine1, facts.city].filter(Boolean).join(", ");
+  const summary =
+    kind === "payment_reminder"
+      ? `${who} asked for a visit but has not paid the ${facts.diagnosticFee} diagnostic fee yet.${facts.holdEndsLabel ? ` The hold on their time ends at ${facts.holdEndsLabel}.` : ""} A quick call to help them pay keeps the job.`
+      : `${who} did not pay the ${facts.diagnosticFee} diagnostic fee before the hold ran out, so the time is free again. Call them, then book the visit or dismiss the request.`;
+  const lines = [
+    facts.slotLabel,
+    address,
+    facts.customerPhone ? `${who} — ${facts.customerPhone}` : who,
+    "",
+    summary,
+    facts.description ? `Problem: ${squash(facts.description)}` : "",
+    requestsUrl ? `Booking requests: ${requestsUrl}` : "",
+  ].filter((line, index) => line !== "" || index === 3);
+  const html = [
+    `<p style="font-size:18px;margin:0 0 4px"><strong>${escapeHtml(facts.slotLabel)}</strong></p>`,
+    address ? `<p style="margin:0 0 4px">${escapeHtml(address)}</p>` : "",
+    `<p style="margin:0 0 16px">${escapeHtml(who)}${facts.customerPhone ? ` — <a href="tel:${escapeHtml(facts.customerPhone.replace(/[^\d+]/g, ""))}">${escapeHtml(facts.customerPhone)}</a>` : ""}</p>`,
+    `<p>${escapeHtml(summary)}</p>`,
+    facts.description ? `<p><strong>Problem:</strong> ${escapeHtml(squash(facts.description))}</p>` : "",
+    requestsUrl ? `<p>${emailButton(requestsUrl, "Open booking requests")}</p>` : "",
+  ]
+    .filter(Boolean)
+    .join("");
+  return {
+    subject: `${kind === "payment_reminder" ? "Still unpaid" : "Hold ended unpaid"}: ${facts.slotLabel} — ${who}`,
     text: lines.join("\n"),
     html,
   };

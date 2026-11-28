@@ -106,6 +106,13 @@ export type BookingNotification = {
   language?: string;
 };
 
+/** "1:00 PM" in the business's timezone, or empty when there is no hold end. */
+export function holdEndsLabel(expiresAt: string, timeZone: string): string {
+  const at = Date.parse(expiresAt);
+  if (!Number.isFinite(at)) return "";
+  return new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", minute: "2-digit" }).format(new Date(at));
+}
+
 /** The same facts, worded for the customer: their language, their date format. */
 function customerFactsFor(input: BookingNotification, facts: BookingFacts): BookingFacts {
   const language = input.language === "es" ? "es" : "en";
@@ -238,9 +245,13 @@ export async function sendBookingConfirmations(input: BookingNotification): Prom
           .update({ confirmed_notified_at: claimAt })
           .eq("id", input.requestId)
           .is("confirmed_notified_at", null);
-  const { data: claimed } = await claim.select("id").maybeSingle();
+  const { data: claimed } = await claim.select("id, expires_at").maybeSingle();
 
   if (!claimed) return;
+
+  // The owner's copy of a held booking says when the hold runs out, so the
+  // owner knows how long the customer has to pay before hearing again.
+  if (messageState === "held") facts.holdEndsLabel = holdEndsLabel(String(claimed.expires_at ?? ""), input.timeZone);
 
   const { data: settings } = await database
     .from("messaging_settings")
