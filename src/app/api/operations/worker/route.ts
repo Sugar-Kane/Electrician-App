@@ -3,6 +3,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 
 import { scanScheduledAutomationEvents } from "@/lib/automation-triggers-server";
+import { sendOwnerBookingNudges } from "@/lib/booking-payment-nudge-server";
 import { sendDuePaymentRequests } from "@/lib/job-prepayment-pay";
 import { sendMissedRefundNotices } from "@/lib/refund-notice";
 import { runSupervisedWorker } from "@/lib/supervised-executor";
@@ -48,5 +49,11 @@ export async function POST(request: Request) {
     console.error("worker: payment requests failed", error);
     return 0;
   });
-  return NextResponse.json({ ...report, scanned, refundReceipts, paymentRequests });
+  // Unpaid booking holds: the owner is reminded before the hold runs out, and
+  // told when it has. Owner only; once each.
+  const bookingNudges = await sendOwnerBookingNudges(20).catch((error) => {
+    console.error("worker: owner booking nudges failed", error);
+    return 0;
+  });
+  return NextResponse.json({ ...report, scanned, refundReceipts, paymentRequests, bookingNudges });
 }

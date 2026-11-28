@@ -357,6 +357,10 @@ test("the customer's text matches the promise they were just given", () => {
 
 test("owner payment notice clearly differs from the unpaid hold and stays concise", () => {
   assert.match(ownerBookingSms(FACTS, "held"), /^Held \(unpaid\)/);
+  // Whose move it is, and how long they have.
+  const held = ownerBookingSms({ ...FACTS, holdEndsLabel: "1:00 PM" }, "held");
+  assert.match(held, /waiting on the customer to pay/);
+  assert.match(held, /hold ends 1:00 PM/);
   const paid = ownerBookingSms({ ...FACTS, paid: true, description: "installation ".repeat(100) });
   assert.match(paid, /^Confirmed \(paid\)/);
   assert.ok(paid.length <= 320);
