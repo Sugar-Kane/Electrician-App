@@ -36,3 +36,22 @@ test("impersonating, only the opened business, and nothing if there is no member
   assert.equal(chooseMembership(both, { impersonatingOrganizationId: B, chosenOrganizationId: A })?.organization_id, B);
   assert.equal(chooseMembership(both, { impersonatingOrganizationId: C }), null);
 });
+
+const impersonationRow = { organization_id: A, role: "admin", impersonation_session_id: "session-a" };
+const ownRow = { organization_id: B, role: "technician", impersonation_session_id: null };
+
+test("without impersonation, skips a temporary membership when picking the first business", () => {
+  assert.equal(chooseMembership([impersonationRow, ownRow], {}), ownRow);
+});
+
+test("a cookie naming a temporary membership falls back to a permanent membership", () => {
+  assert.equal(chooseMembership([impersonationRow, ownRow], { chosenOrganizationId: A }), ownRow);
+});
+
+test("an active impersonation picks its temporary membership", () => {
+  assert.equal(chooseMembership([impersonationRow, ownRow], { impersonatingOrganizationId: A }), impersonationRow);
+});
+
+test("a temporary membership alone provides no business without impersonation", () => {
+  assert.equal(chooseMembership([impersonationRow], {}), null);
+});

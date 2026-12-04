@@ -11,13 +11,14 @@
  *
  * Import-free, so the rule is tested on its own.
  */
-export function chooseMembership<T extends { organization_id?: unknown }>(
+export function chooseMembership<T extends { organization_id?: unknown; impersonation_session_id?: unknown }>(
   memberships: readonly T[],
   input: { impersonatingOrganizationId?: string | null; chosenOrganizationId?: string | null },
 ): T | null {
   const id = (row: T) => (typeof row.organization_id === "string" ? row.organization_id.toLowerCase() : "");
   const impersonating = (input.impersonatingOrganizationId ?? "").toLowerCase();
   if (impersonating) return memberships.find((row) => id(row) === impersonating) ?? null;
+  const own = memberships.filter((row) => !row.impersonation_session_id);
   const chosen = (input.chosenOrganizationId ?? "").toLowerCase();
-  return (chosen ? memberships.find((row) => id(row) === chosen) : undefined) ?? memberships[0] ?? null;
+  return (chosen ? own.find((row) => id(row) === chosen) : undefined) ?? own[0] ?? null;
 }

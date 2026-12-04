@@ -84,7 +84,7 @@ export const currentContext = cache(async (): Promise<SessionContext | null> => 
     currentImpersonation(),
     supabase
       .from("organization_members")
-      .select("organization_id, role, organizations ( timezone )")
+      .select("organization_id, role, impersonation_session_id, organizations ( timezone )")
       .eq("user_id", user.id)
       .order("created_at", { ascending: true })
       .limit(50),
