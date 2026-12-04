@@ -23,7 +23,7 @@ async function receive(body: string, consentError = false, media: Record<string,
         : table === "conversations" ? { id: "conversation" } : null,
         error: table === "messaging_consent" && consentError ? { message: "unavailable" } : null };
       const query = {
-        select() { return query; }, eq() { return query; }, is() { return query; },
+        select() { return query; }, eq() { return query; }, is() { return query; }, in() { return query; }, not() { return query; },
         order() { return query; }, limit() { return query; },
         maybeSingle: async () => result,
         single: async () => result,
@@ -99,6 +99,14 @@ test("a customer with no consent row who says stop in their own words is recorde
   assert.match(String(consent.at(-1)?.value.opt_out_proof), /Please stop texting me/);
   assert.equal(intake.length, 0);
   assert.match(await response.text(), new RegExp(`<Message>${OPT_OUT_CONFIRMATION}</Message>`));
+});
+
+test("a wrong-number reply is recorded as such, so staff fix the customer's phone", async () => {
+  const { writes, intake } = await receive("Sorry, wrong number");
+  const consent = writes.filter((w) => w.table === "messaging_consent");
+  assert.ok(consent.at(-1)?.value.opted_out_at);
+  assert.equal(consent.at(-1)?.value.opt_out_source, "wrong_number");
+  assert.equal(intake.length, 0);
 });
 
 test("a stop that cannot be recorded is retried by Twilio", async () => {

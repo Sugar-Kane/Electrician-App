@@ -2,8 +2,9 @@ import "server-only";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-import { readSmsConsent } from "@/lib/manual-sms-consent";
-import { phoneMatches, textRefusal } from "@/lib/messaging-rules";
+import { readNumberOptOuts, readSmsConsent } from "@/lib/manual-sms-consent";
+import { numberRefusal, phoneMatches, textRefusal } from "@/lib/messaging-rules";
+import { evaluate } from "@/lib/compliance/engine";
 import { toE164 } from "@/lib/phone-format";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { asFlexibleClient } from "@/lib/supabase/flexible";
@@ -271,8 +272,11 @@ export async function sendSms(input: {
     input.organizationId && input.customerId
       ? await readSmsConsent(asFlexibleClient(getSupabaseAdmin()), input.organizationId, input.customerId)
       : null;
-  const refused = textRefusal(consent);
-  if (refused) return { ok: false, errorCode: STOPPED_ERROR, errorDetail: refused };
+  // The same number stopped on another customer record stops this text too.
+  const stopped = input.organizationId ? await readNumberOptOuts(asFlexibleClient(getSupabaseAdmin()), input.organizationId) : [];
+  // One decision from the compliance engine (US-TCPA-REVOCATION).
+  const decision = evaluate("send_text", { textRefusal: textRefusal(consent) ?? (stopped === "unknown" ? null : numberRefusal(stopped, input.to)) ?? undefined });
+  if (!decision.allowed) return { ok: false, errorCode: STOPPED_ERROR, errorDetail: decision.primary?.message ?? "" };
   return postSms(input);
 }
 

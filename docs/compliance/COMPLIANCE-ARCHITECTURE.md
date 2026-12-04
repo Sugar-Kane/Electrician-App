@@ -46,11 +46,11 @@ From least to most restrictive. The engine returns the most restrictive one any 
 
 | Rule | Authority | Verification | Actions | Effect |
 |---|---|---|---|---|
-| CA-LICENSE-ACTIVE | B&P 7028, 7031 | pending (research session) | draft/send contract, start work, request payment, send invoice, take payment | Lapsed license: BLOCK new contracts, new work, pay links. Invoice for work finished on or before the expiry date: allowed with information. Otherwise REQUIRE_REVIEW. Received money is always recorded. Unchecked or missing details: reminder only. **No acknowledgement override.** |
+| CA-LICENSE-ACTIVE | B&P 7028, 7031 | verified text (CSLB 2026 Law Book); application for counsel | draft/send contract, start work, request payment, send invoice, take payment | Lapsed license: BLOCK new contracts, new work, pay links. Invoice for work finished on or before the expiry date: allowed with information. Otherwise REQUIRE_REVIEW. Received money is always recorded. Unchecked or missing details: reminder only. **No acknowledgement override.** |
 | CA-HIC-PREWORK-PAYMENT | B&P 7159.5(a)(3), (a)(5) | verified (2026 CSLB Law Book) | request/take payment, send invoice | BLOCK above the downpayment plus earned progress payments |
 | CA-HIC-CANCELLATION-PERIOD | Civ 1689.6, 1689.7, 1689.10; B&P 7159(e)(6) | pending | request/take payment, start work | BLOCK while the buyer may cancel or after cancellation. To be narrowed to what the verified law requires (PR 3). |
 | CA-HIC-SIGN-BEFORE-WORK | B&P 7159(d) | verified; enforced as **policy** | start work | REQUIRE_INFORMATION, then ALLOW_WITH_INFORMATION once acknowledged; recorded in activity. Adam chose warn-and-record (2026-12-04) over a block. |
-| US-TCPA-REVOCATION | 47 CFR 64.1200(a)(10) | pending | send text | BLOCK after any opt-out |
+| US-TCPA-REVOCATION | 47 CFR 64.1200(a)(10) | verified (eCFR 2026-12-02) | send text | BLOCK after any opt-out, on this record or any record with the same number |
 | PLATFORM-MFA | Volteira security policy | policy | billing change, request payment, send invoice | BLOCK until two-step sign-in is finished (enforced from 2026-12-10) |
 
 Each rule records `jurisdiction`, `authority`, `sourceUrl`, `effectiveFrom`, `version`, `verification` (verified · pending · counsel · policy), `kind` (statute · policy), a plain explanation and the tests that cover it. CT-ENGINE-001 fails if a rule is missing any of these.
@@ -63,8 +63,9 @@ Each rule records `jurisdiction`, `authority`, `sourceUrl`, `effectiveFrom`, `ve
 | Send a pay link (manual and automatic) | `src/lib/job-prepayment-pay.ts` `sendPaymentRequest` | request_payment |
 | Draft a contract (screen, assistant) | `src/app/jobs/[jobId]/contract-actions.ts` `generateContract` | draft_contract |
 | Start work | `src/app/jobs/[jobId]/workflow-actions.ts` `advanceJob` | start_work |
+| Send a text (every sender) | `src/lib/twilio.ts` `sendSms` | send_text |
 
-Not yet routed through the engine: the pre-work payment check in `invoiceSendCheck` and the payment plan, texting consent in `messaging-rules`, and the MFA gate. Each still enforces its rule directly, and the registry already describes it. They move over in PRs 3 and 4 without changing what they do.
+Not yet routed through the engine: the pre-work payment check in `invoiceSendCheck` and the payment plan, and the MFA gate. Each still enforces its rule directly, and the registry already describes it. They move over in PR 3 without changing what they do.
 
 ## Adding a rule
 

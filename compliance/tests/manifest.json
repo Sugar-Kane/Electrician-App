@@ -403,6 +403,15 @@
         "CSLB-007-002"
       ],
       "what": "One compliance engine decides contract, work, payment, invoice and text actions; the strictest rule wins with its next step; every rule names its authority, verification status and test"
+    },
+    {
+      "id": "CT-SMS-003",
+      "file": "src/compliance-tests/regulatory-rules.test.ts",
+      "classification": "automated",
+      "requirements": [
+        "FED-002-005"
+      ],
+      "what": "A number that asked to stop is not texted on any customer record of the business; a wrong-number reply blocks only its own record; the compliance engine blocks the text"
     }
   ]
 }

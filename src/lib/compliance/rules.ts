@@ -42,10 +42,12 @@ export const RULES: readonly Rule[] = [
     id: "CA-LICENSE-ACTIVE",
     jurisdiction: "CA",
     authority: "Cal. Bus. & Prof. Code §§ 7028, 7031",
-    sourceUrl: "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=BPC&sectionNum=7031",
+    sourceUrl: "compliance/legal-text/ca-bp-contractors-2026.json#bp-7031",
     effectiveFrom: "2026-01-01",
     version: "2",
-    verification: "pending",
+    // Text read verbatim (CSLB 2026 Law Book, 2026-12-04). Whether "licensed at all
+    // times during the performance" is met by the completion date is for counsel.
+    verification: "verified",
     kind: "statute",
     explain:
       "An unlicensed contractor may not contract for or perform work and cannot recover payment for it. New contracts, new work and requests for money ahead of work wait for an active license; billing for work done while licensed goes on; anything unclear goes to review.",
@@ -115,6 +117,9 @@ export const RULES: readonly Rule[] = [
     sourceUrl: "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1689.6",
     effectiveFrom: "2026-01-01",
     version: "1",
+    // Civil Code text could not be read (leginfo bot check, 2026-12-04). No B&P or
+    // federal text read prohibits work or a lawful downpayment during the period
+    // (compliance/legal-text/FINDINGS-2026-12.md A5.4); the hold stays until 1689.5 et seq. is read.
     verification: "pending",
     kind: "statute",
     explain:
@@ -155,10 +160,11 @@ export const RULES: readonly Rule[] = [
     id: "US-TCPA-REVOCATION",
     jurisdiction: "US",
     authority: "47 CFR § 64.1200(a)(10)",
-    sourceUrl: "https://www.ecfr.gov/current/title-47/chapter-I/subchapter-B/part-64/subpart-L/section-64.1200",
+    sourceUrl: "compliance/legal-text/federal-2026.json#cfr-47-64-1200-a-10",
     effectiveFrom: "2025-04-11",
     version: "1",
-    verification: "pending",
+    // eCFR as of 2026-12-02. Volteira honors every means of revoking, not only a designated one.
+    verification: "verified",
     kind: "statute",
     explain: "A customer who asked, by any reasonable means, not to be texted is not texted until they text START.",
     actions: ["send_text"],

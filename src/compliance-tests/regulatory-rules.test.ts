@@ -30,7 +30,8 @@ import {
 } from "../lib/payment-plan.ts";
 import { isPublicPath } from "../lib/public-paths.ts";
 import { smsConsentDisclosure } from "../lib/sms-consent.ts";
-import { OPT_OUT_CONFIRMATION, readOptOut } from "../lib/messaging-rules.ts";
+import { OPT_OUT_CONFIRMATION, numberRefusal, readOptOut } from "../lib/messaging-rules.ts";
+import { evaluate } from "../lib/compliance/engine.ts";
 import { isOwnedObjectPath } from "../lib/tenant-storage-path.ts";
 import { verifyXaiWebhook } from "../lib/xai-webhook.ts";
 
@@ -227,10 +228,32 @@ test("CT-SMS-002: a request to stop texts is honored however the customer words 
     assert.equal(readOptOut(words).optOut, false, words);
   }
   // Twilio confirms its own keywords; Volteira confirms only the ones it caught itself, once.
-  assert.deepEqual(readOptOut("STOP"), { optOut: true, carrierHandled: true });
-  assert.deepEqual(readOptOut("please stop texting me"), { optOut: true, carrierHandled: false });
-  assert.deepEqual(readOptOut("alto"), { optOut: true, carrierHandled: false });
+  assert.deepEqual(readOptOut("STOP"), { optOut: true, carrierHandled: true, wrongNumber: false });
+  assert.deepEqual(readOptOut("please stop texting me"), { optOut: true, carrierHandled: false, wrongNumber: false });
+  assert.deepEqual(readOptOut("alto"), { optOut: true, carrierHandled: false, wrongNumber: false });
   assert.match(OPT_OUT_CONFIRMATION, /START/);
+});
+
+test("CT-SMS-003: a stopped number is not texted on any customer record; a wrong number blocks only its own record", () => {
+  for (const words of ["wrong number", "Sorry, wrong number", "Número equivocado"]) {
+    const reading = readOptOut(words);
+    assert.equal(reading.optOut && reading.wrongNumber, true, words);
+  }
+  // Job talk that mentions "wrong" is not a wrong-number reply.
+  for (const words of ["the price is wrong", "you went to the wrong house", "el precio está equivocado"]) {
+    assert.equal(readOptOut(words).optOut, false, words);
+  }
+  const stopped = { phone: "(805) 555-0100", optedInAt: "2026-11-01T00:00:00Z", optedOutAt: "2026-11-20T00:00:00Z" };
+  // The same person on a second record, typed differently: still stopped.
+  assert.match(numberRefusal([stopped], "+18055550100") ?? "", /asked not to be texted/);
+  // Another number is unaffected.
+  assert.equal(numberRefusal([stopped], "+18055550199"), null);
+  // START after the STOP (on that record) is their latest word.
+  assert.equal(numberRefusal([{ ...stopped, optedInAt: "2026-11-21T00:00:00Z" }], "+18055550100"), null);
+  // A wrong-number row doesn't stop texts to the number's real owner on their own record.
+  assert.equal(numberRefusal([{ ...stopped, optOutSource: "wrong_number" }], "+18055550100"), null);
+  // And the engine blocks the text either way.
+  assert.equal(evaluate("send_text", { textRefusal: numberRefusal([stopped], "+18055550100") ?? undefined }).outcome, "BLOCK");
 });
 
 test("CT-REFUND-001: a refund never exceeds what was paid, and only owners or admins may refund", () => {

@@ -196,6 +196,27 @@ export function phoneMatches(stored: string, incoming: string): boolean {
   return left.length === 10 && left === right;
 }
 
+/**
+ * Why a phone number may not be texted by this business at all, or null.
+ *
+ * Consent is kept per customer record, but a person who asked to stop is a
+ * phone number: the same number on a second customer record (a duplicate, a
+ * spouse's job, a lead made from a text) must not be texted either. `records`
+ * are this business's SMS consent rows with the phone of each row's customer.
+ */
+export function numberRefusal(records: readonly (ConsentFacts & { phone: string; optOutSource?: string | null })[], to: string): string | null {
+  for (const record of records) {
+    if (!phoneMatches(record.phone, to)) continue;
+    // "Wrong number" says the phone isn't that customer's: it stops texts to
+    // that record (textRefusal), not to whoever the number really belongs to.
+    if (record.optOutSource === "wrong_number") continue;
+    if (textRefusal(record)) {
+      return "This number asked not to be texted (on another customer record), so no text was sent. Only they can turn texts back on, by texting START.";
+    }
+  }
+  return null;
+}
+
 /** Statuses a late "sent" callback is still allowed to overwrite. */
 export const SENT_OVERWRITABLE_STATUSES = ["queued", "sending"] as const;
 
@@ -300,7 +321,9 @@ function normalizeForOptOut(body: string): string {
     .trim();
 }
 
-export type OptOutReading = { optOut: false } | { optOut: true; carrierHandled: boolean };
+export type OptOutReading = { optOut: false } | { optOut: true; carrierHandled: boolean; wrongNumber: boolean };
+
+const WRONG_NUMBER: readonly RegExp[] = [/\bwrong (?:number|phone number)\b/, /\bnumero equivocado\b/];
 
 /**
  * Whether an inbound text asks the business to stop texting, by any
@@ -314,8 +337,11 @@ export function readOptOut(body: string): OptOutReading {
   const words = normalizeForOptOut(body);
   if (!words) return { optOut: false };
   const keyword = words.replace(/ /g, "");
-  if (OPT_OUT_WORDS.has(keyword)) return { optOut: true, carrierHandled: CARRIER_HANDLED_WORDS.has(keyword) };
-  if (OPT_OUT_PHRASES.some((phrase) => phrase.test(words))) return { optOut: true, carrierHandled: false };
+  if (OPT_OUT_WORDS.has(keyword)) return { optOut: true, carrierHandled: CARRIER_HANDLED_WORDS.has(keyword), wrongNumber: false };
+  // "Wrong number": the person texting is not the customer. Stopped like any
+  // other opt-out, and flagged so staff fix the customer's phone.
+  if (WRONG_NUMBER.some((phrase) => phrase.test(words))) return { optOut: true, carrierHandled: false, wrongNumber: true };
+  if (OPT_OUT_PHRASES.some((phrase) => phrase.test(words))) return { optOut: true, carrierHandled: false, wrongNumber: false };
   return { optOut: false };
 }
 
