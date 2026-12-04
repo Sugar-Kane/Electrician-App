@@ -4,6 +4,8 @@ import { Ban, Check, ChevronDown, ChevronRight, Link2, MapPin, Pencil, ShieldAle
 
 import { ActivityTimeline } from "@/components/activity-timeline";
 import { FieldPageShell } from "@/components/field-page-shell";
+import { JobStatusLine } from "@/components/job-status-line";
+import { jobComplianceStatus } from "@/lib/job-compliance-status";
 import { SpanishBadge } from "@/components/language-badge";
 import { jobNeedsMaterialStop, pilotJobs } from "@/lib/pilot-data";
 import { JobContract } from "@/components/job-contract";
@@ -215,6 +217,18 @@ export default async function JobDetailPage({
 
   // The newest agreement that was not voided, as far as approval goes.
   const currentAgreement = contracts.find((contract) => contract.kind === "agreement" && contract.status !== "void");
+  // What the job needs next, in plain words (display only; the rules are enforced on the server).
+  const statusItems = jobComplianceStatus({
+    closed: canceled || state === "completed",
+    agreement: currentAgreement
+      ? { signed: Boolean(currentAgreement.signedAt) || currentAgreement.status === "signed", sent: Boolean(currentAgreement.sentLabel) }
+      : null,
+    rightToCancel: currentAgreement?.rightToCancel ?? null,
+    changeOrdersAwaiting: (changeOrders?.changeOrders ?? []).filter((order) => order.status === "pending_approval").length,
+    totalCents: paymentPlan?.totalCents ?? 0,
+    collectedCents: paymentPlan?.prepaidCents ?? 0,
+    scheduled: Boolean(job.startsAt),
+  });
   const progress = jobProgress({
     kindOfWork: job.kindOfWork,
     scheduledLabel: job.startsAt ? `${job.dateLabel} · ${job.time}` : "",
@@ -917,6 +931,8 @@ export default async function JobDetailPage({
           </div>
         </section>
       ) : null}
+
+      {controls && !canceled ? <JobStatusLine items={statusItems} /> : null}
 
       {controls && !canceled ? <JobStageCard stage={stage} jobNumber={controls.jobNumber} canEndVisit={state === "arrived" || state === "working" || state === "review"} /> : null}
 

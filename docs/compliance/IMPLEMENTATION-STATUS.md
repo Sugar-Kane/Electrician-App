@@ -29,3 +29,9 @@ The research session (2026-12-04) put verbatim text in `compliance/legal-text/`,
   - A senior is 65 or older (B&P 7150(b)).
   - Service and repair needs all four of: $750 or less, customer-initiated, nothing beyond the problem, and no payment until the work is completed (7159.10(a)). This makes a prepaid diagnostic fee incompatible with a service-and-repair contract.
   - No B&P or federal text read prohibits work or a lawful downpayment during the cancellation period. The Civil Code is still unread.
+
+## Final PR (workflow and write-ups)
+- Job status line (spec §33): `job-compliance-status.ts`, `job-status-line.tsx`; CT-STATUS-001.
+- Customer document cross-links (spec §6, owner chose cross-links): `job-document-links.ts`, `customer-document-links.tsx` on the estimate, contract, pay and invoice pages.
+- Optional license number at onboarding (spec §34).
+- Write-ups: COUNSEL-REVIEW-ITEMS, LEGAL-REQUIREMENTS-REGISTER, CALIFORNIA-CONTRACTOR-COMPLIANCE, FEDERAL-COMPLIANCE, USER-EXPERIENCE-REVIEW, PRODUCTION-READINESS, FINAL-REPORT-2026-12; the attorney packet now has a response for each item.

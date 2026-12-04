@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CustomerDocumentLinks } from "@/components/customer-document-links";
 import { CheckCircle2, Clock, Landmark, Phone, ReceiptText, Wallet } from "lucide-react";
 
 import { dueWords, payLinkView } from "@/lib/job-prepayment-pay";
@@ -186,6 +187,7 @@ export default async function PayLinkPage({
             </span>
           </a>
         ) : null}
+        <CustomerDocumentLinks kind="pay" token={token} />
       </section>
     </main>
   );

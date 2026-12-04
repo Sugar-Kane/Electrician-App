@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CustomerDocumentLinks } from "@/components/customer-document-links";
 import { ArrowDown, CheckCircle2, FileSignature, FileX2, MessageSquare, PenLine, Phone } from "lucide-react";
 
 import { ContractPdfPages } from "@/app/contract/[token]/contract-pdf";
@@ -510,7 +511,7 @@ export default async function ContractPage({ params }: { params: Promise<{ token
         ) : null}
 
         {mayCancel ? (
-          <section className="mt-6 rounded-panel border border-line bg-[#081925] p-4">
+          <section id="cancel" className="mt-6 rounded-panel border border-line bg-[#081925] p-4">
             <ContractCancel token={token} deadlineLabel={deadlineLabel} businessName={contract.business_name} />
           </section>
         ) : null}
@@ -590,6 +591,7 @@ export default async function ContractPage({ params }: { params: Promise<{ token
             </span>
           </p>
         ) : null}
+        <CustomerDocumentLinks kind="contract" token={token} />
       </div>
     </main>
   );
