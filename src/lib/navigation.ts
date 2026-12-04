@@ -339,6 +339,13 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
         keywords: ["agreement", "signature", "terms", "warranty"],
       },
       {
+        label: "Records and legal holds",
+        href: "/settings/records",
+        icon: "FileText",
+        description: "How long contracts and payments are kept, and holds during a dispute",
+        keywords: ["retention", "legal hold", "delete", "records", "litigation", "dispute", "archive"],
+      },
+      {
         label: "Job alerts",
         href: "/settings/notifications",
         icon: "BellRing",
