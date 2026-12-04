@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 
+import { checkCompliance } from "@/lib/compliance/facts-server";
 import { originFromHeaders, startBookingCheckout } from "@/lib/booking-checkout";
 import {
   expirePublicBookingCheckout,
@@ -54,6 +55,9 @@ export async function GET(
   // is the screen that can actually say what state it is in.
   if (intent.already_paid) return back("");
   if (intent.status !== "awaiting_payment") return back("expired");
+
+  const permission = await checkCompliance("request_payment", intent.organization_id);
+  if (!permission.allowed) return back("unavailable");
 
   const expiresAt = intent.expires_at ? Date.parse(intent.expires_at) : Number.NaN;
   if (Number.isFinite(expiresAt) && expiresAt <= Date.now()) {

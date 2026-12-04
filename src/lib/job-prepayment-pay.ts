@@ -541,6 +541,10 @@ export async function startPlanCheckout(input: { token: string; origin: string }
     await release();
     return { error: "unavailable" };
   }
+  if (await jobCancellationHold(asFlexibleClient(database), payment.organizationId, payment.jobId)) {
+    await stripe.checkout.sessions.expire(session.id, undefined, onAccount).catch(() => undefined);
+    return { error: "not_payable" };
+  }
   return { url: session.url };
 }
 
@@ -788,6 +792,13 @@ export async function sendPaymentRequest(itemId: string, options: { byHand: bool
   const amountCents = payLinkCents(payment.payments, payment.index, { prepaidCents: payment.prepaidCents, processingCents: pendingCents });
   if (amountCents < MIN_ONLINE_CENTS) {
     return { ok: false, message: pendingCents > 0 ? "A payment for this job is already on its way." : "Nothing is owed on this payment." };
+  }
+
+  const { data: remaining, error: allowanceError } = await asFlexibleClient(database).rpc("available_job_collection", {
+    p_organization_id: payment.organizationId, p_job_id: payment.jobId,
+  });
+  if (allowanceError || (remaining !== null && amountCents > Number(remaining))) {
+    return { ok: false, message: "This amount could not be verified against the signed agreement and completed work. Review the job before sending." };
   }
 
   const now = new Date().toISOString();

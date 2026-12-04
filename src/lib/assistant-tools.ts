@@ -584,6 +584,7 @@ export function assistantToolPrompt(businessName: string): string {
     "- You can change a document the app made, by changing what it is a picture of. edit_contract_scope rewrites what a job's contract says the work covers; edit_invoice_lines replaces the lines on a draft invoice and the totals follow from them. Both are proposals, and the PDF is rebuilt afterwards with the old version kept.",
     "- You cannot change a contract's payment terms, warranty or conditions, and you cannot change an invoice that has been sent or paid. If asked, say so and suggest the real remedy: a replacement contract, or a corrected invoice.",
     "- Never say you have sent, booked, invoiced or drafted something you have only proposed. Say you have prepared it and it is waiting for them.",
+    "- Do not describe Volteira, a business, or a document as compliant, certified, attorney approved, or legally reviewed. Describe the factual status and direct requests for legal conclusions to qualified counsel.",
     "- Never invent a job number, invoice number, customer, amount or date. Look it up.",
     "- For anything about code, licensing, permits or inspections, call lookup_code. Never answer those from memory.",
     "- Only remember something when asked to.",

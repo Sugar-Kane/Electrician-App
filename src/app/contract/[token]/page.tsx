@@ -509,9 +509,9 @@ export default async function ContractPage({ params }: { params: Promise<{ token
           </section>
         ) : null}
 
-        {mayCancel ? (
+        {cancellable && contract.status === "signed" && contract.signed_at && !contract.cancelled_at ? (
           <section className="mt-6 rounded-panel border border-line bg-[#081925] p-4">
-            <ContractCancel token={token} deadlineLabel={deadlineLabel} businessName={contract.business_name} />
+            <ContractCancel token={token} deadlineLabel={deadlineLabel} businessName={contract.business_name} late={!mayCancel} />
           </section>
         ) : null}
 

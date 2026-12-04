@@ -20,12 +20,12 @@ export async function checkCompliance(
   facts: ComplianceFacts & { invoiceId?: string } = {},
 ): Promise<Evaluation & { refusal: string }> {
   const { invoiceId, ...given } = facts;
-  const { license, timezone } = await licenseFacts(organizationId);
+  const { license, timezone, available } = await licenseFacts(organizationId);
   let workPerformedOn = given.workPerformedOn;
   if (workPerformedOn === undefined && invoiceId && license.level === "lapsed") {
     workPerformedOn = await invoiceWorkPerformedOn(organizationId, invoiceId, timezone);
   }
-  const evaluation = evaluate(action, { ...given, license, workPerformedOn });
+  const evaluation = evaluate(action, { ...given, license, licenseUnavailable: !available, workPerformedOn });
   return { ...evaluation, refusal: refusalText(evaluation) };
 }
 

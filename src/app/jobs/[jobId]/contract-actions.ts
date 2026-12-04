@@ -609,18 +609,15 @@ export async function completeContractDetails(
   }
   const filled = completeDraftFields(body, values);
   if (filled.unfilled.length) return { error: "Complete all missing information before saving." };
-  const { data: created, error } = await supabase.from("contracts").insert({
-    organization_id: source.organization_id, job_id: source.job_id,
-    // A change order completed is still a change order.
-    kind: source.kind === "change_order" ? "change_order" : "agreement",
-    body: filled.body, scope: values.scope ?? text(source.scope), unfilled: [], status: "draft",
-    // Kept, unless the money itself was typed in by hand: then only the words
-    // know it, and the summary points at them instead of guessing.
-    ...("total" in values || "deposit" in values
-      ? { total_cents: null, deposit_cents: null, deposit_paid: null }
-      : { total_cents: source.total_cents ?? null, deposit_cents: source.deposit_cents ?? null, deposit_paid: source.deposit_paid ?? null }),
-  }).select("id").maybeSingle();
-  if (error || !created) return { error: "The completed draft could not be saved. Try again." };
+  if ("total" in values || "deposit" in values) {
+    return { error: "Set the price and deposit on the job, then draft a replacement so all contract amounts agree." };
+  }
+  const { copyAgreementDraft } = await import("@/lib/contract-draft-server");
+  const created = await copyAgreementDraft({
+    database: supabase, organizationId: text(source.organization_id), jobId: text(source.job_id),
+    sourceId: contractId, body: filled.body, scope: values.scope ?? text(source.scope), unfilled: [],
+  });
+  if ("error" in created) return created;
   const organization = source.organizations as Record<string, unknown> | null;
   const job = source.jobs as Record<string, unknown> | null;
   const { generateContractPdf } = await import("@/lib/pdf/contract-data");

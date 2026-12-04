@@ -29,7 +29,8 @@ import { creditSource } from "@/lib/follow-up-jobs";
 import { formatMoney } from "@/lib/invoice-messages";
 import { unbilledLines } from "@/lib/job-billing";
 import { lineTotalCents } from "@/lib/job-lines";
-import type { FlexibleSupabaseClient } from "@/lib/supabase/flexible";
+import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import { asFlexibleClient, type FlexibleSupabaseClient } from "@/lib/supabase/flexible";
 
 function text(value: unknown): string {
   return typeof value === "string" ? value : "";
@@ -339,7 +340,8 @@ export async function draftAgreement(input: {
   // so the signing page and the PDF both show it.
   const filled = { ...filledTemplate, body: withPaymentSchedule(filledTemplate.body, planTerms.block) };
 
-  const { data: created, error } = await supabase
+  // The job and tenant have already been verified with the caller’s client.
+  const { data: created, error } = await asFlexibleClient(getSupabaseAdmin())
     .from("contracts")
     .insert({
       organization_id: organizationId,
@@ -394,4 +396,40 @@ export async function draftAgreement(input: {
       ? `${blanks} The PDF could not be produced — open the draft to try again.`
       : blanks,
   };
+}
+
+/** Complete a verified, unsigned agreement without replacing its statutory or price snapshot. */
+export async function copyAgreementDraft(input: {
+  database: FlexibleSupabaseClient;
+  organizationId: string;
+  jobId: string;
+  sourceId: string;
+  body: string;
+  scope: string;
+  unfilled: string[];
+}): Promise<{ id: string } | { error: string }> {
+  const { database, organizationId, jobId, sourceId } = input;
+  const { data } = await database.from("contracts")
+    .select("id, kind, status, signed_at, contractor_signed_at, signature_sent_at, total_cents, deposit_cents, deposit_paid, payment_schedule, contract_type, legal_notices, senior_buyer, negotiated_at_business")
+    .eq("organization_id", organizationId).eq("job_id", jobId).eq("id", sourceId).maybeSingle();
+  const source = data as Record<string, unknown> | null;
+  if (!source || source.status !== "draft" || source.signed_at || source.contractor_signed_at || source.signature_sent_at) {
+    return { error: "Only an unissued, unsigned draft can be completed. Reload the job." };
+  }
+  if (source.kind === "change_order") return { error: "Open the change order to complete its linked document." };
+  if (!source.contract_type || (source.contract_type === "home_improvement" && !source.legal_notices)) {
+    return { error: "This draft predates the current contract notices. Draft a replacement on the job." };
+  }
+  const { checkCompliance } = await import("@/lib/compliance/facts-server");
+  const decision = await checkCompliance("draft_contract", organizationId);
+  if (!decision.allowed) return { error: decision.refusal };
+  const { data: created } = await asFlexibleClient(getSupabaseAdmin()).from("contracts").insert({
+    organization_id: organizationId, job_id: jobId, kind: "agreement", status: "draft",
+    body: input.body, scope: input.scope, unfilled: input.unfilled,
+    total_cents: source.total_cents ?? null, deposit_cents: source.deposit_cents ?? null, deposit_paid: source.deposit_paid ?? null,
+    payment_schedule: source.payment_schedule ?? null, contract_type: source.contract_type,
+    legal_notices: source.legal_notices ?? null, senior_buyer: source.senior_buyer ?? null,
+    negotiated_at_business: source.negotiated_at_business ?? false,
+  }).select("id").maybeSingle();
+  return typeof created?.id === "string" ? { id: created.id } : { error: "The completed draft could not be saved. Draft a replacement on the job." };
 }

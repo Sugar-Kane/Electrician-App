@@ -1,7 +1,7 @@
 import { readMessagePhotos } from "@/lib/message-media";
 import { NextResponse } from "next/server";
 
-import { OPT_OUT_CONFIRMATION, firstTextOptsIn, phoneMatches, readOptOut } from "@/lib/messaging-rules";
+import { OPT_OUT_CONFIRMATION, firstTextOptsIn, readOptOut } from "@/lib/messaging-rules";
 import { handleInboundText } from "@/lib/sms-intake-runner";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { isTwilioConfigured, twilioWebhookUrls, verifyTwilioSignature } from "@/lib/twilio";
@@ -71,33 +71,39 @@ export async function POST(request: Request) {
     return new NextResponse(EMPTY_TWIML, { headers: { "Content-Type": "text/xml" } });
   }
 
-  // Customer phones are stored as entered, so match on the last ten digits
-  // rather than on string equality with an E.164 number. Fine at one tenant's
-  // scale; if customer counts grow this wants a normalized column and an index.
-  const { data: customers } = await database
-    .from("customers")
-    .select("id, phone")
-    .eq("organization_id", organizationId)
-    .is("archived_at", null)
-    .limit(5000);
-
-  const matching = (customers ?? []).filter((row) => phoneMatches(String(row.phone ?? ""), from));
-  const customer = matching[0];
-
-  // A number nobody has seen before is the most valuable message the business
-  // gets — someone asking for work. This used to be dropped on the floor.
-  // A STOP from a stranger is not worth a customer record; anything else is.
   const keyword = body.toLowerCase().replace(/[^a-z]/g, "");
-  // Any reasonable way of asking to stop, not only the exact keyword (FCC
-  // revocation rule, compliance FED-002-005).
   const optOutReading = readOptOut(body);
   const optOut = optOutReading.optOut;
-  const replyTwiml = optOutReading.optOut && !optOutReading.carrierHandled ? OPT_OUT_TWIML : EMPTY_TWIML;
+  const restoresNumber = keyword === "start" || keyword === "unstop";
+  const stopsNumber = optOutReading.optOut && !optOutReading.wrongNumber;
+  let replyTwiml = EMPTY_TWIML;
+  if (stopsNumber || restoresNumber) {
+    const { data: preference, error } = await database.rpc("record_inbound_sms_preference", {
+      p_org_id: organizationId,
+      p_phone: from,
+      p_event_id: providerMessageId,
+      p_opted_out: stopsNumber,
+      p_proof: body.slice(0, 300),
+    });
+    if (error) return new NextResponse("Could not record text preference", { status: 500 });
+    if (preference === "duplicate") {
+      return new NextResponse(EMPTY_TWIML, { headers: { "Content-Type": "text/xml" } });
+    }
+    if (preference === "changed" && optOutReading.optOut && !optOutReading.carrierHandled) replyTwiml = OPT_OUT_TWIML;
+  }
+
+  const { data: matches, error: matchError } = await database.rpc("find_sms_customers", {
+    p_org_id: organizationId,
+    p_phone: from,
+  });
+  if (matchError) return new NextResponse("Could not resolve the sender", { status: 500 });
+  const matching = (matches ?? []) as { id: string; archived_at?: string | null }[];
+  const customer = optOut ? matching[0] : matching.find((row) => !row.archived_at);
   const now = new Date().toISOString();
   let customerId = customer ? String(customer.id) : "";
 
   if (!customerId) {
-    if (optOut || body.length === 0) {
+    if (optOut || restoresNumber || body.length === 0) {
       return new NextResponse(replyTwiml, { headers: { "Content-Type": "text/xml" } });
     }
 
@@ -183,17 +189,19 @@ export async function POST(request: Request) {
     // record stopped as a wrong number stays stopped: that phone isn't the
     // customer's, whoever owns it now.
     const candidates = [...new Set([customerId, ...matching.map((row) => String(row.id))])];
-    const { data: wrong } = await database
+    const { data: optOutRows, error: optOutError } = await database
       .from("messaging_consent")
-      .select("customer_id")
+      .select("customer_id, opt_out_source")
       .eq("organization_id", organizationId)
       .in("customer_id", candidates)
       .eq("channel", "sms")
       .eq("scope", "transactional")
-      .eq("opt_out_source", "wrong_number")
       .not("opted_out_at", "is", null);
-    const wrongIds = new Set((wrong ?? []).map((row) => String(row.customer_id)));
-    const restore = candidates.filter((id) => !wrongIds.has(id));
+    if (optOutError) return new NextResponse("Could not read text preferences", { status: 500 });
+    const blockedIds = new Set((optOutRows ?? [])
+      .filter((row) => !restoresNumber || row.opt_out_source === "wrong_number")
+      .map((row) => String(row.customer_id)));
+    const restore = candidates.filter((id) => !blockedIds.has(id));
     const { error } = restore.length === 0 ? { error: null } : await database
       .from("messaging_consent")
       .upsert(

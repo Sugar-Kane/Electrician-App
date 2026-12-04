@@ -18,10 +18,19 @@ async function receive(
   consentError = false,
   media: Record<string, string> = {},
   customers = [{ id: "customer", phone: "+18055550100" }],
+  preference = "changed",
 ) {
   const writes: { table: string; operation: string; value: Record<string, unknown> }[] = [];
   const intake: Record<string, unknown>[] = [];
   const database = {
+    async rpc(name: string, args: Record<string, unknown>) {
+      if (name === "find_sms_customers") return { data: customers, error: null };
+      if (name === "record_inbound_sms_preference") {
+        writes.push({ table: "sms_number_suppressions", operation: "rpc", value: args });
+        return { data: preference, error: null };
+      }
+      throw new Error(`Unexpected RPC: ${name}`);
+    },
     from(table: string) {
       const result = { data: table === "messaging_settings" ? { organization_id: "org" }
         : table === "customers" ? customers
@@ -156,3 +165,14 @@ test("a customer on file with no consent who texts first is recorded as opted in
   assert.equal(intake.length, 1);
   assert.match(String(intake[0].body), /attached 1 photo/);
  });
+
+test("an unmatched revocation is recorded before a customer exists and a replay sends no confirmation", async () => {
+  const first = await receive("Please stop texting me", false, {}, []);
+  assert.equal(first.response.status, 200);
+  assert.equal(first.writes[0]?.table, "sms_number_suppressions");
+  assert.equal(first.writes[0]?.value.p_opted_out, true);
+  assert.equal(first.writes.some((write) => write.table === "customers"), false);
+  assert.match(await first.response.text(), /<Message>/);
+  const replay = await receive("Please stop texting me", false, {}, [], "duplicate");
+  assert.doesNotMatch(await replay.response.text(), /<Message>/);
+});

@@ -152,7 +152,7 @@ function FormBlank({ value, caption }: { value: string; caption: string }) {
       <View style={{ minHeight: 16, justifyContent: "flex-end", borderBottomWidth: 1, borderBottomColor: "#0f172a" }}>
         <Text>{value}</Text>
       </View>
-      <Text style={[sheet.muted, { fontSize: 8 }]}>{caption}</Text>
+      <Text style={[sheet.muted, { fontSize: 10 }]}>{caption}</Text>
     </View>
   );
 }
@@ -275,7 +275,7 @@ function SignatureLine({
 
 export function ContractDocument({ data }: { data: ContractDocumentData }) {
   const { business } = data;
-  const ownSignatures = bodyProvidesSignatures(data.body);
+  const ownSignatures = !data.notices?.cancellationForm && bodyProvidesSignatures(data.body);
   const contractor = data.contractorSignature;
   const section = signatureSection({
     ownSignatures,
@@ -344,53 +344,42 @@ export function ContractDocument({ data }: { data: ContractDocumentData }) {
 
         <Notices sections={noticesAt(data.notices, "terms")} />
 
-        {/* Immediately above the owner's signature (B&P 7159(e)(6)(C)(ii)). */}
-        <Notices sections={noticesAt(data.notices, "cancel")} />
+        {/* Keep the cancellation statement and signature space together in print. */}
+        <View wrap={false}>
+          <Notices sections={noticesAt(data.notices, "cancel")} />
 
-        {/*
-          Unsigned, the block is left out when the business's own text already
-          ends with somewhere to sign — two blank places to sign is a customer
-          signing in the wrong one.
-
-          Signed by anybody, it always appears. Otherwise a contract whose
-          template has its own signing lines would come out of an electronic
-          signature looking exactly as unsigned as it went in, while the record
-          says it is signed. It is headed as a record of the signing, not a
-          second place to sign. contract-layout.ts decides both, for this and
-          the copy on the signing page.
-        */}
-        {section.show ? (
-          <View style={{ marginTop: 30 }} wrap={false}>
-            <Text style={sheet.sectionHeading}>{section.heading}</Text>
-            {section.lines.map((line, index) => (
-              <Text
-                key={`signed-${index}`}
-                style={[sheet.muted, { marginBottom: index === section.lines.length - 1 ? 6 : 2 }]}
-              >
-                {line}
-              </Text>
-            ))}
-            <View style={[sheet.row, { justifyContent: "space-between", marginTop: 6 }]}>
-              <SignatureLine
-                role="Customer signature"
-                name={data.customer.name}
-                signed={data.signature}
-              />
-              <SignatureLine
-                role="Contractor signature"
-                name={business.name}
-                signed={contractor}
-                printedName={contractor?.title ? `${contractor.name}, ${contractor.title}` : undefined}
-              />
+          {section.show ? (
+            <View style={{ marginTop: 30 }} wrap={false}>
+              <Text style={sheet.sectionHeading}>{section.heading}</Text>
+              {section.lines.map((line, index) => (
+                <Text
+                  key={`signed-${index}`}
+                  style={[sheet.muted, { marginBottom: index === section.lines.length - 1 ? 6 : 2 }]}
+                >
+                  {line}
+                </Text>
+              ))}
+              <View style={[sheet.row, { justifyContent: "space-between", marginTop: 6 }]}>
+                <SignatureLine
+                  role="Customer signature"
+                  name={data.customer.name}
+                  signed={data.signature}
+                />
+                <SignatureLine
+                  role="Contractor signature"
+                  name={business.name}
+                  signed={contractor}
+                  printedName={contractor?.title ? `${contractor.name}, ${contractor.title}` : undefined}
+                />
+              </View>
+              {data.signature ? (
+                <Text style={[sheet.muted, { marginTop: 10, fontSize: 7 }]}>
+                  Document fingerprint {data.signature.fingerprint}
+                </Text>
+              ) : null}
             </View>
-            {data.signature ? (
-              <Text style={[sheet.muted, { marginTop: 10, fontSize: 7 }]}>
-                Document fingerprint {data.signature.fingerprint}
-              </Text>
-            ) : null}
-          </View>
-        ) : null}
-
+          ) : null}
+        </View>
         <DocumentFooter business={business} />
       </Page>
       {/* The Notice of Cancellation, completed and in duplicate (B&P 7159(e)(6)(C)(vi)). */}
