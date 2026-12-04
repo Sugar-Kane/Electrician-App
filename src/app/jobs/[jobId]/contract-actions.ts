@@ -234,6 +234,11 @@ export async function generateContract(
 
   if (!job) return { error: "That job could not be found." };
 
+  // The compliance engine: no new contract on a lapsed license (CA-LICENSE-ACTIVE).
+  const { checkCompliance } = await import("@/lib/compliance/facts-server");
+  const allowed = await checkCompliance("draft_contract", organizationId);
+  if (allowed.refusal) return { error: allowed.refusal };
+
   const row = job as Record<string, unknown>;
   const customer = (row.customers ?? null) as Record<string, unknown> | null;
   const property = (row.properties ?? null) as Record<string, unknown> | null;

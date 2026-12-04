@@ -333,7 +333,7 @@
       "requirements": [
         "CSLB-001-002"
       ],
-      "what": "A lapsed license holds invoices and pay links until acknowledged (7 days); missing or 90-day-old checks only remind"
+      "what": "A lapsed license blocks new contracts, new work and pay links with no override; invoices for work done while licensed go, unclear ones need review; missing or 90-day-old checks only remind"
     },
     {
       "id": "CT-HIC-008",
@@ -392,6 +392,17 @@
         "CSLB-012-006"
       ],
       "what": "Signed contracts, sent invoices and payment/refund records cannot be deleted or truncated; checked 2026-12-04 on production in a rolled-back transaction"
+    },
+    {
+      "id": "CT-ENGINE-001",
+      "file": "src/compliance-tests/compliance-engine.test.ts",
+      "classification": "automated",
+      "requirements": [
+        "CSLB-001-002",
+        "CSLB-003-001",
+        "CSLB-007-002"
+      ],
+      "what": "One compliance engine decides contract, work, payment, invoice and text actions; the strictest rule wins with its next step; every rule names its authority, verification status and test"
     }
   ]
 }

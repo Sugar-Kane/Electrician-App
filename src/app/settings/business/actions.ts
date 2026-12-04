@@ -111,8 +111,8 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 /**
  * The license as CSLB's lookup shows it (compliance CSLB-001-002): status,
  * expiry and the day it was checked. Owners and admins only; RLS decides too.
- * "Acknowledge" lets billing go on for a week while the license is recorded
- * as lapsed, and is kept with who pressed it.
+ * There is no acknowledgement: what a lapsed license stops is decided by the
+ * compliance engine (CA-LICENSE-ACTIVE).
  */
 export async function saveLicenseStatus(_previous: LicenseState, formData: FormData): Promise<LicenseState> {
   const { data: membership } = await activeMembership();
@@ -122,18 +122,7 @@ export async function saveLicenseStatus(_previous: LicenseState, formData: FormD
   if (role !== "owner" && role !== "admin") return { error: "Only an owner or administrator can change the license details." };
 
   const supabase = asFlexibleClient(await createClient());
-  const { data: auth } = await supabase.auth.getUser();
   const intent = field(formData, "intent");
-
-  if (intent === "acknowledge") {
-    const { error } = await supabase
-      .from("organizations")
-      .update({ license_acknowledged_at: new Date().toISOString(), license_acknowledged_by: auth.user?.id ?? null })
-      .eq("id", organizationId);
-    if (error) return { error: "That could not be saved." };
-    revalidatePath("/", "layout");
-    return { error: "", notice: "Acknowledged. Invoices and pay links go out for the next 7 days; update the license as soon as you can." };
-  }
 
   const status = field(formData, "licenseStatus");
   const expiresOn = field(formData, "licenseExpiresOn");

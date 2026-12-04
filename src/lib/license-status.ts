@@ -1,8 +1,9 @@
 /**
  * The contractor's own CSLB license, as the owner records it (compliance
  * CSLB-001-002). An unlicensed contractor cannot recover payment for the work
- * (B&P 7031), so Volteira warns when the license may have lapsed and asks for
- * an acknowledgement before billing while it is recorded as lapsed.
+ * (B&P 7031), so Volteira warns when the license may have lapsed. What a
+ * lapsed license stops is decided by the compliance engine (rule
+ * CA-LICENSE-ACTIVE in src/lib/compliance/rules.ts); there is no override.
  *
  * The owner checks the license on CSLB's public lookup and enters what it
  * says; Volteira does not look it up itself yet.
@@ -15,8 +16,6 @@ export type LicenseStatus = (typeof LICENSE_STATUSES)[number];
 
 /** How long a check on CSLB's lookup counts as current. */
 export const LICENSE_RECHECK_DAYS = 90;
-/** How long an owner's acknowledgement of a lapsed license lets billing go on. */
-export const LICENSE_ACK_DAYS = 7;
 
 export const CSLB_LOOKUP_URL = "https://www.cslb.ca.gov/OnlineServices/CheckLicenseII/CheckLicense.aspx";
 
@@ -27,16 +26,14 @@ export type LicenseFacts = {
   expiresOn: string | null;
   /** The day the owner last checked it on CSLB's lookup. */
   verifiedOn: string | null;
-  /** When the owner last acknowledged a lapsed license, as an ISO instant. */
-  acknowledgedAt: string | null;
 };
 
 export type LicenseWarning =
   | { level: "none" }
   /** Not checked recently, or not recorded: a reminder, nothing stops. */
   | { level: "stale"; message: string }
-  /** Recorded as not active or past its expiry: billing waits for an acknowledgement. */
-  | { level: "lapsed"; message: string; acknowledged: boolean };
+  /** Recorded as not active or past its expiry: new contracts, work and payment requests wait. */
+  | { level: "lapsed"; message: string };
 
 const DAY = 86_400_000;
 
@@ -45,14 +42,12 @@ function daysBetween(fromIsoDate: string, today: string): number {
 }
 
 /** `today` is the business's own date, "2026-11-28". */
-export function licenseWarning(license: LicenseFacts, today: string, now: Date): LicenseWarning {
+export function licenseWarning(license: LicenseFacts, today: string): LicenseWarning {
   const status = (license.status ?? "").toLowerCase();
   const expired = Boolean(license.expiresOn) && license.expiresOn! < today;
   if (license.number.trim() && ((status && status !== "active") || expired)) {
-    const acknowledged = Boolean(license.acknowledgedAt) && now.getTime() - Date.parse(license.acknowledgedAt!) < LICENSE_ACK_DAYS * DAY;
     return {
       level: "lapsed",
-      acknowledged,
       message: expired
         ? `Your contractor license is recorded as expired on ${license.expiresOn}. California does not let an unlicensed contractor collect payment for the work.`
         : `Your contractor license is recorded as ${status}. California does not let an unlicensed contractor collect payment for the work.`,
@@ -67,8 +62,12 @@ export function licenseWarning(license: LicenseFacts, today: string, now: Date):
   return { level: "none" };
 }
 
-/** Why billing must wait, or "" when it may go: only a lapsed license nobody has acknowledged this week. */
-export function licenseBillingRefusal(warning: LicenseWarning): string {
-  if (warning.level !== "lapsed" || warning.acknowledged) return "";
-  return `${warning.message} Check it, update Settings → Business, or acknowledge it there to keep billing.`;
+/** The license as the compliance engine reads it (ComplianceFacts.license). */
+export function licenseEngineFacts(warning: LicenseWarning, license: Pick<LicenseFacts, "status" | "expiresOn">) {
+  return {
+    level: warning.level,
+    status: license.status,
+    expiresOn: license.expiresOn,
+    message: warning.level === "none" ? "" : warning.message,
+  };
 }
