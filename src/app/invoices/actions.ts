@@ -374,6 +374,12 @@ export async function deleteInvoice(
   if (!invoice) return { error: "That invoice could not be found." };
   const row = invoice as Record<string, unknown>;
 
+  // Once sent, an invoice is a business record the customer holds a copy of:
+  // kept, and voided rather than deleted (the database refuses the delete too).
+  if (text(row.status) !== "draft") {
+    return { error: "This invoice has been sent, so it's kept as a record. Void it instead." };
+  }
+
   // Money that has actually arrived is a record, not a draft. Deleting it would
   // lose the only trace of a payment and leave the books saying the customer
   // still owes nothing and was never billed.

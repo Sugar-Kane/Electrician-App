@@ -1236,6 +1236,7 @@ export default async function JobDetailPage({
               customerPhone={job.phone}
               customerEmail={job.email}
               customerType={job.customerType}
+              scheduledDate={job.date}
               changes={agreement}
               changeOrders={changeOrders}
               stock={stock}
@@ -1369,6 +1370,7 @@ export default async function JobDetailPage({
               customerPhone={job.phone}
               customerEmail={job.email}
               customerType={job.customerType}
+              scheduledDate={job.date}
               changes={agreement}
               changeOrders={changeOrders}
               stock={stock}

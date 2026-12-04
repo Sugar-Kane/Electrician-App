@@ -210,3 +210,65 @@ test("CT-HIC-008: starting home improvement work without a contract signed by bo
   assert.equal(needs({ category: "work_order", customerType: "commercial", agreement: null }), false);
   assert.equal(needs({ category: "work_order", customerType: "commercial", agreement: { ...signed, signedAt: null } }), true);
 });
+
+test("CT-HIC-009: the insurance statements, subcontractor disclaimer and date headings are the statute's own words", async () => {
+  const m = await import("../lib/ca-home-improvement.ts");
+  // CGL: the statute's statements with its "(The name on the license or 'This contractor')" and company blanks filled in.
+  const cgl = source("bp-7159-e-1-cgl-insurance");
+  assert.ok(cgl.includes(squash(m.CGL_HEADING)));
+  const fill = (s: string) => squash(s.replace(/Fixture Electric/g, "(The name on the license or ‘This contractor’)").replace(/Acme Mutual/g, "(the insurance company)"));
+  assert.ok(cgl.includes(fill(m.cglStatement({ status: "none", name: "Fixture Electric", insurer: "", insurerPhone: "" }))));
+  assert.ok(cgl.includes(fill(m.cglStatement({ status: "self_insured", name: "Fixture Electric", insurer: "", insurerPhone: "" }))));
+  const insured = m.cglStatement({ status: "insured", name: "Fixture Electric", insurer: "Acme Mutual", insurerPhone: "800-555-0100" });
+  assert.ok(cgl.includes(fill(insured).replace(squash("800-555-0100"), "__________")), insured);
+  const wc = source("bp-7159-e-2-workers-comp");
+  assert.ok(wc.includes(squash(m.WC_HEADING)));
+  for (const status of ["exempt_no_employees", "insured"] as const) {
+    assert.ok(wc.includes(fill(m.wcStatement({ status, name: "Fixture Electric" }))), status);
+  }
+  assertVerbatim("bp-7159-c-7-subcontractor-checkbox", [m.SUBCONTRACTOR_DISCLAIMER]);
+  assertVerbatim("bp-7159-d-contract-contents", [m.START_DATE_HEADING, m.COMPLETION_DATE_HEADING]);
+});
+
+test("CT-HIC-010: a home improvement contract can't be drawn up without insurance, subcontractor answer, dates and cancellation contacts; the bond notice sits by the signatures", async () => {
+  const m = await import("../lib/ca-home-improvement.ts");
+  const full = {
+    name: "Fixture Electric", address: "1 Main St, Fresno, CA 93721", email: "office@fixture.example", phone: "559-555-0100",
+    cgl: { status: "insured" as const, insurer: "Acme Mutual", insurerPhone: "800-555-0100" }, wc: "insured" as const,
+    subcontractors: true, startDate: "Dec 15, 2026", completionDate: "Dec 20, 2026",
+  };
+  assert.equal(m.contractContentsRefusal(full, true), "");
+  assert.match(m.contractContentsRefusal({ ...full, cgl: null }, true), /liability insurance/);
+  assert.match(m.contractContentsRefusal({ ...full, cgl: { ...full.cgl, insurerPhone: "" } }, true), /insurance company/);
+  assert.match(m.contractContentsRefusal({ ...full, wc: null }, true), /workers' compensation/);
+  assert.match(m.contractContentsRefusal({ ...full, subcontractors: null }, true), /subcontractor/);
+  assert.match(m.contractContentsRefusal({ ...full, completionDate: "" }, true), /completion/);
+  assert.match(m.contractContentsRefusal({ ...full, email: "" }, true), /cancellation/);
+  assert.equal(m.contractContentsRefusal({ ...full, email: "" }, false), "");
+
+  const sections = m.contractContentsSections(full, true);
+  const byId = (id: string) => sections.find((section) => section.id === id);
+  assert.equal(byId("first_page_cancellation")?.placement, "top");
+  assert.match(byId("first_page_cancellation")!.paragraphs[1]!.text, /office@fixture\.example/);
+  assert.equal(byId("bond")?.placement, "cancel");
+  assert.ok(byId("subcontractors")!.paragraphs.some((paragraph) => paragraph.text === m.SUBCONTRACTOR_DISCLAIMER));
+  assert.ok(!m.contractContentsSections({ ...full, subcontractors: false }, true).find((section) => section.id === "subcontractors")!.paragraphs.some((paragraph) => paragraph.text === m.SUBCONTRACTOR_DISCLAIMER));
+  // No right to cancel (negotiated at the contractor's office): no first-page cancellation block.
+  assert.ok(!m.contractContentsSections(full, false).some((section) => section.id === "first_page_cancellation"));
+});
+
+test("CT-HIC-011: each change order repeats the subcontractor disclaimer when the contract said one will be used, and carries no right to cancel", async () => {
+  const m = await import("../lib/ca-home-improvement.ts");
+  const contents = {
+    name: "Fixture Electric", address: "1 Main St", email: "o@f.example", phone: "559-555-0100",
+    cgl: { status: "none" as const, insurer: "", insurerPhone: "" }, wc: "insured" as const, startDate: "Dec 1, 2026", completionDate: "Dec 2, 2026",
+  };
+  const withSubs = { ...m.contractNotices(base)!, sections: [...m.contractNotices(base)!.sections, ...m.contractContentsSections({ ...contents, subcontractors: true }, true)] };
+  const order = m.changeOrderNotices(withSubs)!;
+  assert.deepEqual(order.sections.map((section) => section.id), ["subcontractors"]);
+  assert.equal(order.sections[0]!.paragraphs[0]!.text, m.SUBCONTRACTOR_DISCLAIMER);
+  assert.equal(order.cancellationForm, null);
+  const noSubs = { ...withSubs, sections: [...m.contractNotices(base)!.sections, ...m.contractContentsSections({ ...contents, subcontractors: false }, true)] };
+  assert.equal(m.changeOrderNotices(noSubs), null);
+  assert.equal(m.changeOrderNotices(null), null);
+});

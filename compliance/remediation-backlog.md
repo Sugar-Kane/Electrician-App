@@ -1,6 +1,6 @@
 # Remediation backlog
 
-Generated 2026-11-26 by `compliance/scripts/build-backlog.mjs` from: `compliance/application-audits/2026-11-24`.
+Generated 2026-12-04 by `compliance/scripts/build-backlog.mjs` from: `compliance/application-audits/2026-11-24`.
 
 **For approval. Nothing here has been implemented.** Each item names the finding, the rule it
 supports, where the problem is, and what would show it fixed. Priorities: P0 fix before relying
@@ -11,8 +11,8 @@ source is marked ❔; the problem was still observed.
 | Priority | Items |
 |---|---|
 | P0 | 0 |
-| P1 | 91 |
-| P2 | 154 |
+| P1 | 76 |
+| P2 | 169 |
 | P3 | 55 |
 | **Total** | **300** |
 
@@ -67,26 +67,6 @@ source is marked ❔; the problem was still observed.
 - **Files:** `src/lib/twilio-sip.ts:63-66`, `src/lib/voice-intake.ts:44-61`
 - **Done when:** Treat all cellular/cordless calls as covered; all-party consent via the CA-006-005 disclosure before recording or transcribing. Add a regression test if it touches money, security, consent or signatures (AGENTS.md).
 - **Source:** `application-audits/2026-11-24/findings/communications-privacy.json`
-
-### F-CSLB-001-002-APP ⚖️: Unlicensed contractor cannot recover compensation; disgorgement risk
-
-- **Requirement:** CSLB-001-002 (Cal. Bus. & Prof. Code § 7031)
-- **Observed:** RED, severity critical, confidence high
-- **Problem:** No license status, expiry or verification date is stored, so a lapse can never be surfaced; invoicing and payment requests continue regardless.
-- **Fix:** Store CSLB status/expiry with verification date; show a blocking banner and require acknowledgement before invoices/pay links when status is not Active or verification is stale.
-- **Files:** `src/app/settings/business/actions.ts:81`, `src/lib/pdf/store.ts:69`
-- **Done when:** A license lapse mid-job is surfaced so the tenant does not keep invoicing/collecting unknowingly. Add a regression test if it touches money, security, consent or signatures (AGENTS.md).
-- **Source:** `application-audits/2026-11-24/findings/contracts-esign.json`
-
-### F-CSLB-003-001-APP: Home improvement contract and any changes must be in writing and signed
-
-- **Requirement:** CSLB-003-001 (Cal. Bus. & Prof. Code § 7159(d))
-- **Observed:** RED, severity critical, confidence medium
-- **Problem:** Both parties can sign (contractor via sign_contract_as_contractor, customer via sign_contract_in_app), but job scheduling/workflow never checks contract signature status; a job can be scheduled and progressed with no signed contract.
-- **Fix:** Block the in-progress/started transition (and crew dispatch) for home-improvement jobs without a contract signed by both parties.
-- **Files:** `src/lib/job-workflow.ts:1`, `src/lib/job-stage.ts:1`, `src/app/jobs/[jobId]/contract-actions.ts:190`
-- **Done when:** Contract and changes signed by both parties before work; app does not let a home-improvement job be marked started until fully signed. Add a regression test if it touches money, security, consent or signatures (AGENTS.md).
-- **Source:** `application-audits/2026-11-24/findings/contracts-esign.json`
 
 ### F-CSLB-003-003-APP: Signed and dated copy delivered to buyer before work starts
 
@@ -397,36 +377,6 @@ source is marked ❔; the problem was still observed.
 - **Done when:** Body text at least 10pt and headings at least 10pt bold on the printed page; fonts embedded. Add a regression test if it touches money, security, consent or signatures (AGENTS.md).
 - **Source:** `application-audits/2026-11-24/findings/contracts-esign.json`
 
-### F-CSLB-003-004-APP: First page shows buyer's signing date and contractor's cancellation address with lead-in statement
-
-- **Requirement:** CSLB-003-004 (Cal. Bus. & Prof. Code § 7159(c)(3)(B))
-- **Observed:** RED, severity high, confidence high
-- **Problem:** Rendered synthetic contract: page 1 shows contract date and the business base address in the letterhead, but the buyer signing date prints only in the signature block, which falls on page 2; there is no 'Notice of Cancellation may be sent to the contractor at the address noted' statement.
-- **Fix:** Add a page-1 block (body type size) with buyer signing date (stamped at signing) and the cancellation address with the statutory lead-in.
-- **Files:** `src/lib/pdf/contract-document.tsx:79`, `src/lib/pdf/letterhead.tsx:121`, `src/lib/pdf/contract-document.tsx:253`
-- **Done when:** Page 1 shows buyer's signing date and the contractor's cancellation mailing address preceded by the statutory lead-in. Add a regression test if it touches money, security, consent or signatures (AGENTS.md).
-- **Source:** `application-audits/2026-11-24/findings/contracts-esign.json`
-
-### F-CSLB-003-005-APP: Statement that a full unconditional lien release will be furnished after each satisfactory payment
-
-- **Requirement:** CSLB-003-005 (Cal. Bus. & Prof. Code § 7159(c)(4); Cal. Civ. Code §§ 8400, 8404)
-- **Observed:** RED, severity high, confidence high
-- **Problem:** Missing. The default STARTER_TEMPLATE (WORK AGREEMENT / SCOPE OF WORK / PRICE / PAYMENT / ACCESS AND CONDITIONS) and the rendered synthetic contract contain no such text; the app has no fixed statutory block it appends, so tenant templates are rendered verbatim with nothing added.
-- **Fix:** Add a non-removable, versioned California home-improvement statutory block (rendered by ContractDocument, not part of the editable template) that is selected by contract type, with text taken verbatim from the official code after legal sign-off; refuse to issue a home-improvement contract whose template would omit it.
-- **Files:** `src/lib/contract-template.ts:193`
-- **Done when:** Statement that a full unconditional lien release will be furnished after each satisfactory payment. Add a regression test if it touches money, security, consent or signatures (AGENTS.md).
-- **Source:** `application-audits/2026-11-24/findings/contracts-esign.json`
-
-### F-CSLB-003-007-APP: Notice of owner's right to require a performance and payment bond
-
-- **Requirement:** CSLB-003-007 (Cal. Bus. & Prof. Code § 7159(c)(6))
-- **Observed:** RED, severity high, confidence high
-- **Problem:** Missing; the signature block text is only 'By signing below both parties agree to the work and the price set out above.' (not shown once signed).
-- **Fix:** Add a non-removable, versioned California home-improvement statutory block (rendered by ContractDocument, not part of the editable template) that is selected by contract type, with text taken verbatim from the official code after legal sign-off; refuse to issue a home-improvement contract whose template would omit it. Place the bond notice immediately above the signature lines.
-- **Files:** `src/lib/contract-layout.ts:94`, `src/lib/contract-template.ts:193`
-- **Done when:** In close proximity to the signatures, a notice that the owner or tenant may require a performance and payment bond (B&P 7159(c)(6); no type-size rule). Add a regression test if it touches money, security, consent or signatures (AGENTS.md).
-- **Source:** `application-audits/2026-11-24/findings/contracts-esign.json`
-
 ### F-CSLB-003-015-APP: Description of the project and significant materials and equipment
 
 - **Requirement:** CSLB-003-015 (Cal. Bus. & Prof. Code § 7159(d)(7))
@@ -437,56 +387,6 @@ source is marked ❔; the problem was still observed.
 - **Done when:** Heading 'Description of the Project and Description of the Significant Materials to be Used and Equipment to be Installed' with scope and significant materials/equipment; empty scope blocks issuance. Add a regression test if it touches money, security, consent or signatures (AGENTS.md).
 - **Source:** `application-audits/2026-11-24/findings/contracts-esign.json`
 
-### F-CSLB-003-018-APP: Substantial commencement statement and Approximate Start Date
-
-- **Requirement:** CSLB-003-018 (Cal. Bus. & Prof. Code § 7159(d)(10))
-- **Observed:** RED, severity high, confidence high
-- **Problem:** Missing; the template only says 'scheduled for {{job_date}}', which falls back to 'a date to be agreed'.
-- **Fix:** Add a non-removable, versioned California home-improvement statutory block (rendered by ContractDocument, not part of the editable template) that is selected by contract type, with text taken verbatim from the official code after legal sign-off; refuse to issue a home-improvement contract whose template would omit it. Require an approximate start date.
-- **Files:** `src/lib/contract-template.ts:193`, `src/app/jobs/[jobId]/contract-actions.ts:400`
-- **Done when:** Statement of what constitutes substantial commencement; 'Approximate Start Date' heading and date. Add a regression test if it touches money, security, consent or signatures (AGENTS.md).
-- **Source:** `application-audits/2026-11-24/findings/contracts-esign.json`
-
-### F-CSLB-003-019-APP: Approximate Completion Date
-
-- **Requirement:** CSLB-003-019 (Cal. Bus. & Prof. Code § 7159(d)(11))
-- **Observed:** RED, severity high, confidence high
-- **Problem:** Missing; no completion date field and the scope prompt forbids promising a completion date.
-- **Fix:** Add a required approximate completion date and heading.
-- **Files:** `src/lib/contract-template.ts:193`, `src/lib/contract-template.ts:240`
-- **Done when:** 'Approximate Completion Date' heading and date. Add a regression test if it touches money, security, consent or signatures (AGENTS.md).
-- **Source:** `application-audits/2026-11-24/findings/contracts-esign.json`
-
-### F-CSLB-003-022-APP ⚖️: Commercial General Liability Insurance (CGL) notice
-
-- **Requirement:** CSLB-003-022 (Cal. Bus. & Prof. Code § 7159(e)(1))
-- **Observed:** RED, severity high, confidence high
-- **Problem:** Missing; no CGL data is stored.
-- **Fix:** Store CGL status/insurer/phone per tenant and render the matching statutory statement.
-- **Files:** `src/lib/contract-template.ts:193`, `src/app/settings/business/actions.ts:81`
-- **Done when:** 'Commercial General Liability Insurance (CGL)' notice with the correct statement from stored tenant data; never defaults to 'carries insurance'. Add a regression test if it touches money, security, consent or signatures (AGENTS.md).
-- **Source:** `application-audits/2026-11-24/findings/contracts-esign.json`
-
-### F-CSLB-003-023-APP: Workers' Compensation Insurance notice
-
-- **Requirement:** CSLB-003-023 (Cal. Bus. & Prof. Code § 7159(e)(2))
-- **Observed:** RED, severity high, confidence high
-- **Problem:** Missing; no workers' compensation data is stored.
-- **Fix:** Store WC status from verification and render the matching statement.
-- **Files:** `src/lib/contract-template.ts:193`, `src/app/settings/business/actions.ts:81`
-- **Done when:** 'Workers' Compensation Insurance' notice matching the CSLB record. Add a regression test if it touches money, security, consent or signatures (AGENTS.md).
-- **Source:** `application-audits/2026-11-24/findings/contracts-esign.json`
-
-### F-CSLB-003-024-APP: Notice about extra/change-order work (buyer's rights)
-
-- **Requirement:** CSLB-003-024 (Cal. Bus. & Prof. Code § 7159(e)(3))
-- **Observed:** RED, severity high, confidence high
-- **Problem:** Missing. The default STARTER_TEMPLATE (WORK AGREEMENT / SCOPE OF WORK / PRICE / PAYMENT / ACCESS AND CONDITIONS) and the rendered synthetic contract contain no such text; the app has no fixed statutory block it appends, so tenant templates are rendered verbatim with nothing added.
-- **Fix:** Add a non-removable, versioned California home-improvement statutory block (rendered by ContractDocument, not part of the editable template) that is selected by contract type, with text taken verbatim from the official code after legal sign-off; refuse to issue a home-improvement contract whose template would omit it.
-- **Files:** `src/lib/contract-template.ts:193`
-- **Done when:** Notice of buyer's rights regarding extra/change-order work. Add a regression test if it touches money, security, consent or signatures (AGENTS.md).
-- **Source:** `application-audits/2026-11-24/findings/contracts-esign.json`
-
 ### F-CSLB-003-028-APP ⚖️ ❔: Electronic signature and electronic delivery of the contract copy
 
 - **Requirement:** CSLB-003-028 (Cal. Civ. Code §§ 1633.1-1633.17 (Uniform Electronic Transactions Act); Cal. Bus. & Prof. Code § 7159)
@@ -495,16 +395,6 @@ source is marked ❔; the problem was still observed.
 - **Fix:** Store consent; protect signed rows from deletion; obtain the legal opinion once notices exist.
 - **Files:** `src/app/contract/[token]/actions.ts:89`, `supabase/migrations/20260927120000_contract_signatures.sql:266`, `supabase/migrations/20260812000000_contracts.sql:78`
 - **Done when:** UETA agreement captured before e-signing; legal confirmation of electronic copy and Notice of Cancellation; audit trail retained. Add a regression test if it touches money, security, consent or signatures (AGENTS.md).
-- **Source:** `application-audits/2026-11-24/findings/contracts-esign.json`
-
-### F-CSLB-003-032-APP: Subcontractor-use disclosure checkbox (B&P 7159(c)(7))
-
-- **Requirement:** CSLB-003-032 (Cal. Bus. & Prof. Code § 7159(c)(7))
-- **Observed:** RED, severity high, confidence high
-- **Problem:** Not present: the default template and the rendered synthetic contract (evidence/contracts-default-contract-synthetic.txt) contain no subcontractor-use checkbox or disclaimer, and change orders carry none.
-- **Fix:** Add the 7159(c)(7) checkbox and disclaimer to the locked California home-improvement statutory block and to change orders, wording verbatim after legal sign-off.
-- **Files:** `src/lib/contract-layout.ts:94`, `src/lib/contract-template.ts:193`
-- **Done when:** Contract and change orders carry the 7159(c)(7) subcontractor-use Yes/No checkbox and disclaimer. Add a regression test if it touches money, security, consent or signatures (AGENTS.md).
 - **Source:** `application-audits/2026-11-24/findings/contracts-esign.json`
 
 ### F-CSLB-005-003-APP ❔: Overbilling guard
@@ -537,16 +427,6 @@ source is marked ❔; the problem was still observed.
 - **Done when:** Contracts missing a compliant notice treated as cancellable and surfaced to the tenant. Add a regression test if it touches money, security, consent or signatures (AGENTS.md).
 - **Source:** `application-audits/2026-11-24/findings/contracts-esign.json`
 
-### F-CSLB-008-006-APP: Lien release statement in home improvement contracts
-
-- **Requirement:** CSLB-008-006 (Cal. Bus. & Prof. Code § 7159(c)(4))
-- **Observed:** RED, severity high, confidence high
-- **Problem:** Absent (see CSLB-003-005).
-- **Fix:** Add a non-removable, versioned California home-improvement statutory block (rendered by ContractDocument, not part of the editable template) that is selected by contract type, with text taken verbatim from the official code after legal sign-off; refuse to issue a home-improvement contract whose template would omit it.
-- **Files:** `src/lib/contract-template.ts:193`
-- **Done when:** Lien release statement in home-improvement contracts. Add a regression test if it touches money, security, consent or signatures (AGENTS.md).
-- **Source:** `application-audits/2026-11-24/findings/contracts-esign.json`
-
 ### F-CSLB-009-001-APP: License number on all contracts, bids and advertising
 
 - **Requirement:** CSLB-009-001 (Cal. Bus. & Prof. Code § 7030.5)
@@ -565,16 +445,6 @@ source is marked ❔; the problem was still observed.
 - **Fix:** Gate public booking/website publication on a current verification.
 - **Files:** `src/app/settings/business/actions.ts:81`
 - **Done when:** No public booking/website page published for a tenant whose license is not verified. Add a regression test if it touches money, security, consent or signatures (AGENTS.md).
-- **Source:** `application-audits/2026-11-24/findings/contracts-esign.json`
-
-### F-CSLB-012-006-APP: Keep contract and transaction records for at least five years
-
-- **Requirement:** CSLB-012-006 (Cal. Bus. & Prof. Code § 7111)
-- **Observed:** RED, severity high, confidence high
-- **Problem:** Signed contracts and their documents can be deleted by any org member through RLS (contracts_member_write FOR ALL) and by admin_delete_record / delete_job_records / wipe_organization_data with no retention check (inspected live); documents cascade on contract and organization deletion.
-- **Fix:** Add a retention policy: refuse deletion of signed contracts, change orders and payment records within five years of job completion (DB trigger), and route data-removal requests through a retention check.
-- **Files:** `supabase/migrations/20260812000000_contracts.sql:78`, `supabase/migrations/20261105010000_admin_data_removal.sql:119`, `supabase/migrations/20261105010000_admin_data_removal.sql:212`
-- **Done when:** Executed contracts, change orders, notices, audit trails, invoices, payments, refunds retained >= 5 years after completion and producible. Add a regression test if it touches money, security, consent or signatures (AGENTS.md).
 - **Source:** `application-audits/2026-11-24/findings/contracts-esign.json`
 
 ### F-CSLB-012-009-APP ❔: Immutable executed contract PDFs
@@ -597,16 +467,6 @@ source is marked ❔; the problem was still observed.
 - **Done when:** Unchecked consent checkbox the consumer must tick; consent event stored with disclosure version and timestamp; withdrawn consent honored. Add a regression test if it touches money, security, consent or signatures (AGENTS.md).
 - **Source:** `application-audits/2026-11-24/findings/contracts-esign.json`
 
-### F-FED-001-010-APP: Retained electronic records must accurately reflect the information and remain accessible for the required retention period
-
-- **Requirement:** FED-001-010 (15 U.S.C. 7001(d)(1)-(3))
-- **Observed:** RED, severity high, confidence high
-- **Problem:** Body and signature fields are frozen by keep_signed_contract_text and figures by keep_signed_contract_figures (inspected live). But: (1) contracts_member_write is FOR ALL, so any org member can DELETE a signed contract through the API; (2) admin_delete_record, delete_job_records and wipe_organization_data delete signed contracts and their documents with no retention check, and documents cascade on contract delete; (3) payment_schedule is not covered by any freeze trigger; (4) rebuildContractPdf re-renders a signed contract with the current letterhead (name, address, license, phone are looked up fresh) and files it as the new current version; documents rows are updatable by members.
-- **Fix:** Add a BEFORE DELETE trigger on contracts refusing rows with signed_at (and their documents) unless a retention-expiry/legal-approved path is used; extend keep_signed_contract_figures to payment_schedule; snapshot the letterhead/customer/job blocks into the contract at signing and render signed copies only from that snapshot; refuse rebuildContractPdf for signed contracts (or render the frozen copy); make the signed PDF document row immutable.
-- **Files:** `supabase/migrations/20260812000000_contracts.sql:78`, `supabase/migrations/20261105010000_admin_data_removal.sql:119`, `supabase/migrations/20261105010000_admin_data_removal.sql:212`, `src/lib/pdf/contract-data.ts:99`, `src/app/jobs/[jobId]/contract-actions.ts:556`, `supabase/migrations/20260927120000_contract_signatures.sql:130`, `src/lib/pdf/contract-data.ts:25`
-- **Done when:** Signed records retained accurately, accessible and protected from alteration for the full retention period. Add a regression test if it touches money, security, consent or signatures (AGENTS.md).
-- **Source:** `application-audits/2026-11-24/findings/contracts-esign.json`
-
 ### F-FED-002-014-APP ❔: A2P 10DLC brand and campaign registration (carrier requirement)
 
 - **Requirement:** FED-002-014 (US wireless carrier A2P 10DLC program via The Campaign Registry; Twilio Messaging Policy / Acceptable Use Policy)
@@ -626,16 +486,6 @@ source is marked ❔; the problem was still observed.
 - **Files:** `src/app/legal/[org]/privacy/page.tsx:62-73`, `src/app/legal/[org]/privacy/page.tsx:82-87`, `src/lib/manual-sms-consent.ts:278-326`, `src/lib/booking-notifications.ts:287`, `src/lib/messaging-rules.ts:101-108`, `src/lib/grok-voice.ts:197`
 - **Done when:** Every privacy, security and AI statement matches actual practice. Add a regression test if it touches money, security, consent or signatures (AGENTS.md).
 - **Source:** `application-audits/2026-11-24/findings/communications-privacy.json`
-
-### F-FED-006-002-APP: Retain tax records as long as material; use IRS period-of-limitations guidance by record type (not a universal 7-year rule)
-
-- **Requirement:** FED-006-002 (26 CFR 1.6001-1(e); 26 U.S.C. 6501, 6511; IRS 'How long should I keep records?')
-- **Observed:** RED, severity high, confidence high
-- **Problem:** No retention rule protects financial records. Row Level Security lets any billing member delete any invoice (sent or paid) directly through the Supabase API, cascading its payments, refunds and revisions; any org member can delete a job, cascading its job_prepayments (money received); an owner can delete the organization, cascading all invoices. The app's delete action refuses only invoices with money against them (src/app/invoices/actions.ts:381); sent unpaid invoices are deletable in-app. No documented retention policy or export-before-closure flow found.
-- **Fix:** Replace the invoices DELETE policy with one limited to status='draft' with no payments; add a BEFORE DELETE trigger refusing deletion of sent/paid/void invoices and of jobs with invoices or prepayments; change invoice_payments/invoice_refunds/job_prepayments FKs to ON DELETE RESTRICT; restrict job DELETE to billing editors; replace organization hard delete with a closure flow that exports records and retains them for the documented period. Add a money-rule test for the delete guard.
-- **Files:** `src/app/invoices/actions.ts:381`, `src/app/invoices/actions.ts:407`, `supabase/migrations/20261112010000_invoice_refunds.sql`, `supabase/migrations/20261119140000_job_payment_plans.sql`
-- **Done when:** Financial records are not auto-deleted or deletable before the applicable IRS period; retention is documented and export is offered before deletion. Add a regression test if it touches money, security, consent or signatures (AGENTS.md).
-- **Source:** `application-audits/2026-11-24/findings/payments-invoices.json`
 
 ### F-FED-007-003-APP ❔: Never collect or store card numbers outside Stripe (AI chats, SMS, email, MCP, voice AI, notes)
 
@@ -922,8 +772,10 @@ source is marked ❔; the problem was still observed.
 
 | Finding | Requirement | Observed | Severity | Problem | Fix | Files |
 |---|---|---|---|---|---|---|
+| F-CSLB-001-002-APP ⚖️ | CSLB-001-002 Unlicensed contractor cannot recover compensation; disgorge… | YELLOW | critical | No license status, expiry or verification date is stored, so a lapse can never be surfaced; invoicing and payment requests continue regardless. UPDATE 2026-12-04: PR #312: the owner records license status, expiry and la… | Store CSLB status/expiry with verification date; show a blocking banner and require acknowledgement before invoices/pay links when status is not Active or verification is stale. | src/app/settings/business/actions.ts:81, src/lib/pdf/store.ts:69 |
 | F-CSLB-002-001-APP ⚖️ | CSLB-002-001 Identify home improvement contracts (B&P 7151.2) and apply … | YELLOW | critical | No contract-type classification exists. contracts.kind is only agreement\|change_order; jobs.category is an operational category (diagnostic, work_order, ...). One generic template is used for every job, and it is not a … | Add contract_type (and property/customer type) to jobs/contracts, default residential to home_improvement, and select a type-specific locked template. | src/app/jobs/[jobId]/contract-actions.ts:190, src/app/jobs/[jobId]/contract-actions.ts:338, src/lib/contract-template.ts:193 |
 | F-CSLB-002-009-APP ⚖️ ❔ | CSLB-002-009 Home solicitation determination for in-home and remote sign… | YELLOW | critical | No signing-location record and no cancellation notice or form in any contract; in-person tablet signing and remote link signing both produce the same notice-free document. The default STARTER_TEMPLATE (WORK AGREEMENT / … | Default every residential contract to include the cancellation notice/forms; only omit when a 'negotiated at contractor's place of business' attestation is recorded. | src/lib/contract-template.ts:193, src/lib/pdf/contract-document.tsx:79, src/components/signature-pad.tsx:1 |
+| F-CSLB-003-001-APP ⚖️ | CSLB-003-001 Home improvement contract and any changes must be in writin… | YELLOW | critical | Both parties can sign (contractor via sign_contract_as_contractor, customer via sign_contract_in_app), but job scheduling/workflow never checks contract signature status; a job can be scheduled and progressed with no si… | Block the in-progress/started transition (and crew dispatch) for home-improvement jobs without a contract signed by both parties. | src/lib/job-workflow.ts:1, src/lib/job-stage.ts:1, src/app/jobs/[jobId]/contract-actions.ts:190 |
 | F-CSLB-003-013-APP | CSLB-003-013 Contract Price heading with amount in dollars and cents | YELLOW | critical | Amount is computed from integer cents and printed with cents ('Total: $8,000.00' in the rendered contract; money tests pass), but the heading is 'PRICE' / 'Total:', not 'Contract Price'. UPDATE 2026-11-26: PR #310: the … | Use the statutory 'Contract Price' heading in the home-improvement template. | src/lib/contract-template.ts:202, src/lib/contract-template.ts:143 |
 | F-CSLB-003-016-APP ⚖️ | CSLB-003-016 Downpayment heading, amount and 12-point notice | YELLOW | critical | Cap is enforced in planAmounts (passing test). But the rendered contract labels the $800 deposit 'Diagnostic fee: $800.00, due on signing' (the {{deposit}} placeholder is reused); there is no 'Downpayment' heading; the … | Render a 'Downpayment' heading with the amount and the verbatim notice in 12pt bold from a fixed component; stop labelling a down payment as a diagnostic fee. | src/lib/contract-template.ts:204, src/app/jobs/[jobId]/contract-actions.ts:410, src/lib/payment-plan.ts:57 |
 | F-CSLB-003-017-APP ⚖️ | CSLB-003-017 Schedule of Progress Payments heading, phase detail and 12-… | YELLOW | critical | Rendered block is headed 'PAYMENT SCHEDULE' with 'Payment 2 $3,200.00 (40%) due 2026-12-05' - tied to a calendar date, not to work performed; the 'Do not pay ahead of the work' statement is absent (only 'Progress paymen… | Require a work/milestone description per progress payment, use the statutory heading, add the verbatim 12pt bold statement, and disallow date-only progress payments for home-improvement contracts. | src/lib/payment-plan.ts:214, src/lib/payment-plan.ts:244 |
@@ -967,27 +819,40 @@ source is marked ❔; the problem was still observed.
 | F-CSLB-001-005-APP | CSLB-001-005 Business name on contracts and advertising matches the lice… | YELLOW | high | One organizations.name is printed on every PDF (rendered synthetic contract shows it in letterhead, signature block and footer), but it is free text never compared to the CSLB record. | Store the license-record legal name/DBA from verification and print that on contracts; warn when organizations.name differs. | src/lib/pdf/store.ts:69, src/lib/pdf/letterhead.tsx:121 |
 | F-CSLB-002-004-APP ⚖️ | CSLB-002-004 Service and repair contract: operational conditions (one se… | YELLOW | high | Booking copy names a 'Diagnostic fee' and the booking flow shows its amount; whether every advertisement states a service charge applies was not checked here; there is no 'offer replaced parts' step and nothing limits j… | Add 'service charge applies' to all booking/advert surfaces, a replaced-parts offer checkbox on service-and-repair completion, and a single-service-charge rule. | src/lib/booking-page-copy.ts:29 |
 | F-CSLB-002-005-APP ⚖️ ❔ | CSLB-002-005 Emergency work and home solicitation cancellation waiver pa… | YELLOW | high | No emergency flag exists, so no suppression path exists; but there are also no cancellation notices to suppress and no waiver path (see CSLB-007-008). | When notices are added, make any emergency path conditional on a captured handwritten waiver. | src/lib/contract-template.ts:193 |
+| F-CSLB-003-004-APP ⚖️ | CSLB-003-004 First page shows buyer's signing date and contractor's canc… | YELLOW | high | Rendered synthetic contract: page 1 shows contract date and the business base address in the letterhead, but the buyer signing date prints only in the signature block, which falls on page 2; there is no 'Notice of Cance… | Add a page-1 block (body type size) with buyer signing date (stamped at signing) and the cancellation address with the statutory lead-in. | src/lib/pdf/contract-document.tsx:79, src/lib/pdf/letterhead.tsx:121, src/lib/pdf/contract-document.tsx:253 |
+| F-CSLB-003-005-APP ⚖️ | CSLB-003-005 Statement that a full unconditional lien release will be fu… | YELLOW | high | Missing. The default STARTER_TEMPLATE (WORK AGREEMENT / SCOPE OF WORK / PRICE / PAYMENT / ACCESS AND CONDITIONS) and the rendered synthetic contract contain no such text; the app has no fixed statutory block it appends,… | Add a non-removable, versioned California home-improvement statutory block (rendered by ContractDocument, not part of the editable template) that is selected by contract type, with text taken verbatim from the official … | src/lib/contract-template.ts:193 |
 | F-CSLB-003-006-APP | CSLB-003-006 Change-order form incorporated into the contract | RED | high | No change-order form is included in or attached to the contract; change orders exist only as separate documents generated later. | Attach a blank change-order form (or the statutory incorporation language plus form) to every home-improvement contract. | src/lib/contract-template.ts:193, src/lib/change-order-document.ts:51 |
+| F-CSLB-003-007-APP ⚖️ | CSLB-003-007 Notice of owner's right to require a performance and paymen… | YELLOW | high | Missing; the signature block text is only 'By signing below both parties agree to the work and the price set out above.' (not shown once signed). UPDATE 2026-12-04: PR #314: home improvement contracts now print the perf… | Add a non-removable, versioned California home-improvement statutory block (rendered by ContractDocument, not part of the editable template) that is selected by contract type, with text taken verbatim from the official … | src/lib/contract-layout.ts:94, src/lib/contract-template.ts:193 |
 | F-CSLB-003-008-APP | CSLB-003-008 Required items appear in the statutory order | RED | high | Rendered order is WORK AGREEMENT, SCOPE OF WORK, PRICE, PAYMENT, ACCESS AND CONDITIONS, PAYMENT SCHEDULE (appended at the end when the template has no {{payment_terms}}), signatures; most required items are absent. | Generate the 7159(d) items from a structured, locked template so none can be omitted. | src/lib/contract-template.ts:193, src/lib/payment-plan.ts:271 |
 | F-CSLB-003-010-APP | CSLB-003-010 Home improvement salesperson name and registration number, … | RED | high | No salesperson attribution or HIS registration field exists. | Capture the selling user per job and HIS number per user; print when the seller is not the qualifier/owner. | src/app/jobs/[jobId]/contract-actions.ts:190 |
 | F-CSLB-003-011-APP | CSLB-003-011 'Home Improvement' heading identifying the contract type | YELLOW | high | Rendered document title is 'CONTRACT' and the body heading 'WORK AGREEMENT'; no 'Home Improvement' heading. UPDATE 2026-11-26: PR #310: the locked, versioned California home improvement notices (src/lib/ca-home-improvem… | Add a non-removable, versioned California home-improvement statutory block (rendered by ContractDocument, not part of the editable template) that is selected by contract type, with text taken verbatim from the official … | src/lib/contract-template.ts:193, src/lib/pdf/contract-document.tsx:192 |
 | F-CSLB-003-012-APP | CSLB-003-012 Statement: entitled to a completely filled-in copy (all bla… | YELLOW | high | Statement missing. Partial control: unfilled placeholders block signing (sign_contract_in_app requires cardinality(unfilled)=0, inspected), but fields the default template never asks for (dates, materials, insurance) ar… | Add a non-removable, versioned California home-improvement statutory block (rendered by ContractDocument, not part of the editable template) that is selected by contract type, with text taken verbatim from the official … | src/lib/contract-template.ts:193, src/lib/contract-signing.ts:156, src/app/jobs/[jobId]/contract-actions.ts:390 |
+| F-CSLB-003-018-APP ⚖️ | CSLB-003-018 Substantial commencement statement and Approximate Start Da… | YELLOW | high | Missing; the template only says 'scheduled for {{job_date}}', which falls back to 'a date to be agreed'. UPDATE 2026-12-04: PR #314: home improvement contracts now print 'Approximate Start Date' with the date and a subs… | Add a non-removable, versioned California home-improvement statutory block (rendered by ContractDocument, not part of the editable template) that is selected by contract type, with text taken verbatim from the official … | src/lib/contract-template.ts:193, src/app/jobs/[jobId]/contract-actions.ts:400 |
+| F-CSLB-003-019-APP ⚖️ | CSLB-003-019 Approximate Completion Date | YELLOW | high | Missing; no completion date field and the scope prompt forbids promising a completion date. UPDATE 2026-12-04: PR #314: home improvement contracts now print 'Approximate Completion Date' with the date; drafting requires… | Add a required approximate completion date and heading. | src/lib/contract-template.ts:193, src/lib/contract-template.ts:240 |
 | F-CSLB-003-021-APP | CSLB-003-021 Note about Extra Work and Change Orders | YELLOW | high | Missing; the template only says extra work 'will be quoted separately and will not begin without your approval'. UPDATE 2026-11-26: PR #310: the locked, versioned California home improvement notices (src/lib/ca-home-imp… | Add a non-removable, versioned California home-improvement statutory block (rendered by ContractDocument, not part of the editable template) that is selected by contract type, with text taken verbatim from the official … | src/lib/contract-template.ts:209, src/lib/contract-template.ts:193 |
+| F-CSLB-003-022-APP ⚖️ | CSLB-003-022 Commercial General Liability Insurance (CGL) notice | YELLOW | high | Missing; no CGL data is stored. UPDATE 2026-12-04: PR #314: home improvement contracts now print the CGL heading and the statute's statement (A)-(D) for the status and insurer the owner enters in Settings → Business → I… | Store CGL status/insurer/phone per tenant and render the matching statutory statement. | src/lib/contract-template.ts:193, src/app/settings/business/actions.ts:81 |
+| F-CSLB-003-023-APP ⚖️ | CSLB-003-023 Workers' Compensation Insurance notice | YELLOW | high | Missing; no workers' compensation data is stored. UPDATE 2026-12-04: PR #314: home improvement contracts now print the Workers' Compensation heading and statement (A)/(B) for the status the owner enters; drafting refuse… | Store WC status from verification and render the matching statement. | src/lib/contract-template.ts:193, src/app/settings/business/actions.ts:81 |
+| F-CSLB-003-024-APP ⚖️ | CSLB-003-024 Notice about extra/change-order work (buyer's rights) | YELLOW | high | Missing. The default STARTER_TEMPLATE (WORK AGREEMENT / SCOPE OF WORK / PRICE / PAYMENT / ACCESS AND CONDITIONS) and the rendered synthetic contract contain no such text; the app has no fixed statutory block it appends,… | Add a non-removable, versioned California home-improvement statutory block (rendered by ContractDocument, not part of the editable template) that is selected by contract type, with text taken verbatim from the official … | src/lib/contract-template.ts:193 |
 | F-CSLB-003-026-APP ⚖️ | CSLB-003-026 Information about the Contractors State License Board (CSLB… | YELLOW | high | Missing. The default STARTER_TEMPLATE (WORK AGREEMENT / SCOPE OF WORK / PRICE / PAYMENT / ACCESS AND CONDITIONS) and the rendered synthetic contract contain no such text; the app has no fixed statutory block it appends,… | Add a non-removable, versioned California home-improvement statutory block (rendered by ContractDocument, not part of the editable template) that is selected by contract type, with text taken verbatim from the official … | src/lib/contract-template.ts:193 |
 | F-CSLB-003-031-APP ⚖️ ❔ | CSLB-003-031 Statutory notices may not be waived; contract may not inclu… | YELLOW | high | Default template contains no waiver. Tenant templates are free text saved without any content check. | Lint tenant templates for waiver/contradicting language and keep statutory notices outside the editable template. | src/app/settings/contract/actions.ts:39, src/lib/contract-template.ts:193 |
+| F-CSLB-003-032-APP ⚖️ | CSLB-003-032 Subcontractor-use disclosure checkbox (B&P 7159(c)(7)) | YELLOW | high | Not present: the default template and the rendered synthetic contract (evidence/contracts-default-contract-synthetic.txt) contain no subcontractor-use checkbox or disclaimer, and change orders carry none. UPDATE 2026-12… | Add the 7159(c)(7) checkbox and disclaimer to the locked California home-improvement statutory block and to change orders, wording verbatim after legal sign-off. | src/lib/contract-layout.ts:94, src/lib/contract-template.ts:193 |
 | F-CSLB-004-002-APP ⚖️ | CSLB-004-002 Booking-time deposits taken before a signed contract count … | YELLOW | high | The booking diagnostic fee is collected at booking and credited toward approved repair work (diagnostic-credit.ts), but planAmounts/maxDownPaymentCents never consider it. Example: a $15,000 repair booked from a $150 dia… | Pass the diagnostic credit still to be applied into planAmounts and count it in the down payment; refuse by-hand deposit requests until the contract with the schedule is signed (or legal review approves pre-contract col… | src/lib/payment-plan.ts:83, src/lib/diagnostic-credit.ts:20, src/lib/booking-checkout.ts:150 |
 | F-CSLB-005-002-APP | CSLB-005-002 Installment invoices reference the phase of work in the sch… | YELLOW | high | Pay links and requests name the payment ('Deposit', 'Payment 2', 'Balance') and job number, and automatic requests go only when they match the signed schedule (tested). There are no phase descriptions in the schedule, p… | Add a phase description to each plan item, show it on the contract schedule, pay links and invoices, and reference the contract number. | src/lib/payment-plan.ts:214, src/lib/payment-plan.ts:229, src/lib/job-prepayment-pay.ts:450 |
 | F-CSLB-005-004-APP ⚖️ | CSLB-005-004 Furnish lien release after payment (on request) | RED | high | No lien release / waiver generation exists anywhere in the application (grep for lien, waiver, 8134 found nothing relevant). | Add a 'Lien release' document for each received payment using the statutory Civ 8134/8138 forms, available only after the payment has cleared. |  |
 | F-CSLB-006-004-APP | CSLB-006-004 Payment schedule recalculation after change orders stays wi… | YELLOW | high | planAmounts enforces the cap against the current total (tested) and matchesSignedSchedule stops automatic requests for a plan that differs from the signed one; whether the plan is re-validated when a change order lowers… | Re-run planAmounts on every applied change order and refuse plans whose paid-ahead amount exceeds completed work. | src/lib/payment-plan.ts:51, src/lib/payment-plan.ts:188 |
 | F-CSLB-007-001-APP ⚖️ ❔ | CSLB-007-001 Home solicitation contract definition triggers cancellation… | YELLOW | high | No identification; no cancellation regime. UPDATE 2026-11-26: PR #310: residential jobs default to a home improvement contract; the 7159 notices (Home Improvement heading and 12-point statement, Contract Price, Downpaym… | See CSLB-002-009. | src/app/jobs/[jobId]/contract-actions.ts:190 |
 | F-CSLB-007-008-APP ⚖️ ❔ | CSLB-007-008 Emergency waiver of cancellation period | RED | high | No waiver capture path exists. | Add an emergency waiver upload tied to the contract and require it before early work on a home-solicitation contract. | src/app/jobs/[jobId]/contract-actions.ts:190 |
+| F-CSLB-008-006-APP ⚖️ | CSLB-008-006 Lien release statement in home improvement contracts | YELLOW | high | Absent (see CSLB-003-005). UPDATE 2026-12-04: PR #314: home improvement contracts now print the 7159(c)(4) lien release statement (Volteira wording tracking the statute, for counsel). | Add a non-removable, versioned California home-improvement statutory block (rendered by ContractDocument, not part of the editable template) that is selected by contract type, with text taken verbatim from the official … | src/lib/contract-template.ts:193 |
+| F-CSLB-012-006-APP ⚖️ | CSLB-012-006 Keep contract and transaction records for at least five yea… | YELLOW | high | Signed contracts and their documents can be deleted by any org member through RLS (contracts_member_write FOR ALL) and by admin_delete_record / delete_job_records / wipe_organization_data with no retention check (inspec… | Add a retention policy: refuse deletion of signed contracts, change orders and payment records within five years of job completion (DB trigger), and route data-removal requests through a retention check. | supabase/migrations/20260812000000_contracts.sql:78, supabase/migrations/20261105010000_admin_data_removal.sql:119, supabase/migrations/20261105010000_admin_data_removal.sql:212 |
 | F-FED-001-003-APP | FED-001-003 Pre-consent disclosure: right to paper, right to withdraw c… | YELLOW | high | Disclosure text covers paper copies at no charge, signing on paper instead, withdrawal by phone/text/email and that later documents go on paper (unit test asserts the wording). It is shown in a collapsed <details> eleme… | Show the consent sections expanded (or require opening them) above the checkbox; legal review of the wording. | src/lib/esign-consent.ts:24, src/components/signature-pad.tsx:91 |
 | F-FED-001-008-APP | FED-001-008 Consent given electronically in a manner that reasonably de… | YELLOW | high | Consent is given on the same web page that displays the contract text and offers the PDF, which supports reasonable demonstration, but nothing confirms the consumer opened the PDF form actually delivered (no 'I could op… | Have the consent step link to the PDF and record that it was opened (or ask the consumer to confirm they can open it) before the checkbox enables. | src/components/signature-pad.tsx:91, src/app/contract/[token]/contract-pdf.tsx:1 |
+| F-FED-001-010-APP ⚖️ | FED-001-010 Retained electronic records must accurately reflect the inf… | YELLOW | high | Body and signature fields are frozen by keep_signed_contract_text and figures by keep_signed_contract_figures (inspected live). But: (1) contracts_member_write is FOR ALL, so any org member can DELETE a signed contract … | Add a BEFORE DELETE trigger on contracts refusing rows with signed_at (and their documents) unless a retention-expiry/legal-approved path is used; extend keep_signed_contract_figures to payment_schedule; snapshot the le… | supabase/migrations/20260812000000_contracts.sql:78, supabase/migrations/20261105010000_admin_data_removal.sql:119, supabase/migrations/20261105010000_admin_data_removal.sql:212 |
 | F-FED-001-011-APP | FED-001-011 Electronic records required to be provided must be capable … | YELLOW | high | A real PDF is produced (rendered synthetic contract: 2-page Letter PDF with embedded Arimo subsets); after signing, sendSignedContractCopy emails it as an attachment when an email is on file and texts a link otherwise; … | Persist the delivery result (channel, time, message id) on the contract; surface 'copy not delivered' to the business with a hand-over/print fallback. | src/lib/contract-copy.ts:44, src/app/contract/[token]/actions.ts:174, src/app/contract/[token]/contract-pdf.tsx:1 |
 | F-FED-002-003-APP | FED-002-003 Artificial or prerecorded voice calls to residential lines … | YELLOW | high | The only outbound AI call is the website callback, placed only when the website request's contact method is 'phone' (websiteCallDecision, website-intake.ts:206-215; placeCall in website-intake-runner.ts:224). The gate i… | Store the callback consent (form wording, time, source) in messaging_consent with channel 'voice' or an equivalent ledger and refuse placeCall without it; publish required form wording for tenant websites. | src/lib/website-intake.ts:206-215, src/lib/website-intake-runner.ts:200-240, src/lib/twilio.ts:390-443 |
 | F-FED-002-004-APP ⚖️ ❔ | FED-002-004 AI-generated voices are 'artificial' voices under the TCPA | YELLOW | high | Outbound AI calls and AI voicemails happen only for website callbacks the customer requested (tested). The voicemail identifies the business and callback number (websiteCallbackVoicemail, website-intake.ts:218-231) but … | Record callback consent explicitly as consent to an automated/AI-voice call; add a spoken opt-out ('say stop calling') that writes a voice opt-out honoured by placeCall; add a test for voicemail identification. | src/lib/website-intake.ts:206-231, src/lib/voice-intake.ts:55-61, src/app/api/twilio/website-callback/route.ts:85-110 |
 | F-FED-002-015-APP ❔ | FED-002-015 CTIA Messaging Principles and Best Practices: opt-in, STOP/… | YELLOW | high | The booking-page disclosure carries the required elements (CT-SMS-001 passes), is optional and unchecked, and links Terms and Privacy (public-booking-flow.tsx:517-541). The first AI text carries 'Reply STOP to opt out' … | Record Twilio HELP/STOP auto-reply configuration as evidence; send a disclosure/confirmation text when consent is captured outside the booking form. | src/lib/sms-consent.ts:16-26, src/components/public-booking-flow.tsx:511-541, src/app/api/twilio/inbound/route.ts:18-24 |
 | F-FED-003-001-APP | FED-003-001 Classify each email as commercial vs transactional/relation… | YELLOW | high | All built-in emails (booking confirmations, estimates, invoices, receipts, contracts, refunds, invitations) are transactional by content, but nothing tags them, and the AI-proposed send_customer_email accepts a free-for… | Add a purpose tag to sendEmail; for free-form owner/AI emails, either refuse promotional content or treat as commercial (unsubscribe, postal address, ad identification). | src/lib/email.ts:27-37, src/lib/mcp-supervised-tools.ts:56-64, src/lib/mcp-supervised-tools.ts:207-242 |
+| F-FED-006-002-APP ⚖️ | FED-006-002 Retain tax records as long as material; use IRS period-of-l… | YELLOW | high | No retention rule protects financial records. Row Level Security lets any billing member delete any invoice (sent or paid) directly through the Supabase API, cascading its payments, refunds and revisions; any org member… | Replace the invoices DELETE policy with one limited to status='draft' with no payments; add a BEFORE DELETE trigger refusing deletion of sent/paid/void invoices and of jobs with invoices or prepayments; change invoice_p… | src/app/invoices/actions.ts:381, src/app/invoices/actions.ts:407, supabase/migrations/20261112010000_invoice_refunds.sql |
 | F-FED-007-002-APP ❔ | FED-007-002 SAQ A eligibility: fully outsourced, hosted Stripe Checkout… | YELLOW | high | Every checkout is created server-side with ui_mode 'hosted_page' and the browser is redirected to session.url; a nonce-based CSP is enforced and tested. Eligibility attestation is not documented. The booking page displa… | Record the SAQ A eligibility determination (hosted redirect, CSP evidence); change 'Secure test payment' to 'Secure payment' on the booking form. | src/lib/booking-checkout.ts:120, src/lib/job-prepayment-pay.ts:454, src/lib/csp.ts:1 |
 | F-FED-010-003-APP | FED-010-003 AI-drafted customer communications must not deceive; mainta… | YELLOW | high | Supervised proposals record decided_by/decided_via and re-check STOP and quiet hours (tested); the in-app assistant requires the signed-in user's tap. But MCP send_text, send_invoice, send_estimate, send_contract_for_si… | Route MCP customer messages through supervised proposals with approver logging (SEC-007-009); store approved_by on messages; apply quiet hours on all AI sends; consider disclosing at the start of AI calls that the calle… | src/lib/mcp-business-tools.ts:711, src/lib/customer-text.ts:131, src/lib/voice-intake.ts:44 |
 | F-FED-011-002-APP ⚖️ | FED-011-002 Cooling-Off Rule applicability to in-home contractor sales | YELLOW | high | Estimates, change orders and contracts can be presented and signed in person at the customer's home on the job page (contract-send.ts:54), but there is no in-home-sale flag, no determination, and no cancellation workflo… | Get counsel's determination; add an 'sold at the residence' flag that inserts the cancellation statement and Notice of Cancellation and holds work/payment until the period ends. | src/lib/contract-send.ts:54, src/lib/esign-consent.ts:28, src/lib/contract-template.ts:1-40 |

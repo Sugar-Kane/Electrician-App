@@ -35,10 +35,10 @@ Code: `src/lib/ca-home-improvement.ts`. It is rendered on screen by `src/compone
 | Information about the CSLB | 7159(e)(5) | 12 pt |
 | Three-Day Right to Cancel (Five-Day for a senior) | 7159(e)(6)(B) | 12 pt bold, directly above the signatures |
 | Notice of Cancellation form, printed twice, each on its own detachable page | 7159(e)(6)(C)(vi) | 10 pt |
-| CGL heading + the applicable statement (A)–(D) | 7159(e)(1) | *In progress (this PR)* |
-| Workers' Compensation heading + statement (A)/(B) | 7159(e)(2) | *In progress* |
-| Subcontractor Yes/No box + disclaimer | 7159(c)(7) | *In progress* |
-| "Approximate Start Date" / "Approximate Completion Date" headings | 7159(d)(10)–(11) | *In progress* |
+| CGL heading + the applicable statement (A)–(D) | 7159(e)(1) | 10 pt, bold heading |
+| Workers' Compensation heading + statement (A)/(B) | 7159(e)(2) | 10 pt, bold heading |
+| Subcontractor Yes/No box + disclaimer | 7159(c)(7) | 10 pt; box printed "[X] Yes  [  ] No" as chosen at drafting |
+| "Approximate Start Date" / "Approximate Completion Date" headings | 7159(d)(10)–(11) | 10 pt, bold heading |
 
 Reproduction choices that need your eye:
 - **Mechanics Lien Warning.** The Law Book prints ".REMEMBER" with the period at the start of a line. We attach that period to the end of the previous sentence ("…call CSLB at 800-321-CSLB (2752).").
@@ -124,8 +124,8 @@ Documents: `docs/security/INCIDENT-RESPONSE-PLAN.md` and `compliance/templates/b
 
 ---
 
-## Part D: Records (in progress, this PR)
-- **Planned:** the database will refuse to delete signed contracts, sent invoices, and any payment or refund record. Deleting a job or customer that has payments will also be refused. A deliberate override will be possible only for documented legal-deletion requests.
+## Part D: Records (built 2026-12-04)
+- **Built:** the database refuses to delete signed contracts, sent invoices, and any payment or refund record. Deleting a job or customer that has payments is refused too. The only override is a deliberate service-role setting for documented legal deletions. Volteira's own admin removal tools are now refused while such records exist.
 - **Question:** What retention period should Volteira hold these for, given B&P/CSLB recordkeeping, IRS and CCPA deletion rights? Should the app expose a "legal hold / deletion request" workflow?
 
 ---

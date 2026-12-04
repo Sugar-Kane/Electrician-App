@@ -3,6 +3,7 @@ import { Document, Image, Page, Text, View } from "@react-pdf/renderer";
 import {
   cancellationFormView,
   noticesAt,
+  noticesForPage,
   type LegalNotices,
   type NoticeSection,
   type NoticeStyle,
@@ -335,7 +336,7 @@ export function ContractDocument({ data }: { data: ContractDocumentData }) {
           </View>
         ) : null}
 
-        <Notices sections={noticesAt(data.notices, "top")} />
+        <Notices sections={noticesForPage(data.notices, "top", data.cancellation?.transactionDate ?? "")} />
 
         <View style={[sheet.divider, { marginTop: 16 }]} />
 

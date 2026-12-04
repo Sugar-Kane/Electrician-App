@@ -9,7 +9,17 @@ import { takeAiUse } from "@/lib/ai-allowance";
 import { draftScope } from "@/lib/claude";
 import { withContinuation, workItemLabel } from "@/lib/job-scope";
 import { jobContinuationLine } from "@/lib/job-scope-server";
-import { contractNotices, defaultContractType, homeImprovementRefusal, isContractType, type ContractType } from "@/lib/ca-home-improvement";
+import {
+  contractContentsRefusal,
+  contractContentsSections,
+  contractNotices,
+  defaultContractType,
+  homeImprovementRefusal,
+  isContractType,
+  type CglStatus,
+  type ContractType,
+  type WcStatus,
+} from "@/lib/ca-home-improvement";
 import { contractPaymentTerms, withPaymentSchedule } from "@/lib/payment-plan";
 import { loadJobPaymentPlan } from "@/lib/payment-plan-server";
 import {
@@ -214,7 +224,7 @@ export async function generateContract(
        diagnostic_paid, follow_up_of,
        customers ( first_name, last_name, company_name, bill_to, customer_type, address_line_1, city, state, postal_code ),
        properties ( address_line_1, city, state, postal_code ),
-       organizations ( name, phone, timezone, base_address_line_1, base_city, base_state, base_postal_code ),
+       organizations ( name, phone, timezone, base_address_line_1, base_city, base_state, base_postal_code, owner_notification_email, cgl_status, cgl_insurer, cgl_insurer_phone, wc_status ),
        invoices ( id, status, total_cents, diagnostic_credit_cents ),
        job_line_items ( kind, description, quantity, unit, unit_price_cents, invoice_id )`,
     )
@@ -461,6 +471,33 @@ export async function generateContract(
   });
   if (notices?.cancellationForm && !sellerAddress) {
     return { error: "Add your business address in Settings → Business first. The cancellation form tells the customer where to send it." };
+  }
+  if (notices) {
+    // The rest of what a home improvement contract must contain: insurance,
+    // subcontractors, dates, lien release, bond and extra-work notices, and
+    // the first-page cancellation contacts (src/lib/ca-home-improvement.ts).
+    const dateLabel = (isoDate: string) =>
+      /^\d{4}-\d{2}-\d{2}$/.test(isoDate)
+        ? new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" }).format(new Date(`${isoDate}T12:00:00Z`))
+        : "";
+    const subAnswer = String(formData.get("subcontractors") ?? "");
+    const cglStatus = text(organization?.cgl_status);
+    const wcStatus = text(organization?.wc_status);
+    const contents = {
+      name: text(organization?.name),
+      address: sellerAddress,
+      email: text(organization?.owner_notification_email),
+      phone: text(organization?.phone),
+      cgl: cglStatus ? { status: cglStatus as CglStatus, insurer: text(organization?.cgl_insurer), insurerPhone: text(organization?.cgl_insurer_phone) } : null,
+      wc: wcStatus ? (wcStatus as WcStatus) : null,
+      subcontractors: subAnswer === "yes" ? true : subAnswer === "no" ? false : null,
+      startDate: dateLabel(String(formData.get("startDate") ?? "")),
+      completionDate: dateLabel(String(formData.get("completionDate") ?? "")),
+    };
+    const cancellable = Boolean(notices.cancellationForm);
+    const refusal = contractContentsRefusal(contents, cancellable);
+    if (refusal) return { error: refusal };
+    notices.sections.push(...contractContentsSections(contents, cancellable));
   }
 
   const filledTemplate = fillTemplate(body, facts);
