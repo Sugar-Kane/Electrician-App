@@ -483,3 +483,176 @@ export function startNeedsContractAcknowledgement(input: {
   const agreement = input.agreement;
   return !(agreement && agreement.status === "signed" && agreement.signedAt && agreement.contractorSignedAt);
 }
+
+// ---------------------------------------------------------------------------
+// The rest of the contract's required contents (compliance CSLB-003-004/005/
+// 007/018/019/022/023/024/032, CSLB-008-006).
+//
+// Where the statute prints the words (the insurance statements, the
+// subcontractor disclaimer, the date headings) they are copied exactly and
+// tested against compliance/legal-text. Where it only says what a statement
+// must say (the lien release, the bond notice, the extra-work rights, what
+// counts as starting work, the first-page cancellation lead-in) the wording
+// below is Volteira's, written to track the statute's own words, and marked
+// VOLTEIRA_WORDING for counsel to approve or replace.
+// ---------------------------------------------------------------------------
+
+/** B&P 7159(e)(1): heading and statements (A)-(D). */
+export const CGL_HEADING = "Commercial General Liability Insurance (CGL)";
+/** B&P 7159(e)(2): heading and statements (A)-(B). */
+export const WC_HEADING = "Workers’ Compensation Insurance";
+/** B&P 7159(d)(10)(B), (d)(11)(A). */
+export const START_DATE_HEADING = "Approximate Start Date";
+export const COMPLETION_DATE_HEADING = "Approximate Completion Date";
+/** B&P 7159(c)(7)(B). */
+export const SUBCONTRACTOR_DISCLAIMER =
+  "One or more subcontractors will be used on this project, and the contractor is aware that a list of subcontractors is required to be provided, upon request, along with the names, contact information, license number, and classification of those subcontractors.";
+
+export type CglStatus = "none" | "insured" | "self_insured" | "llc_security";
+export type WcStatus = "exempt_no_employees" | "insured";
+
+/** The CGL statement the statute prints for this status, with the blanks filled in. */
+export function cglStatement(input: { status: CglStatus; name: string; insurer: string; insurerPhone: string }): string {
+  const name = input.name.trim() || "This contractor";
+  switch (input.status) {
+    case "none":
+      return `${name} does not carry commercial general liability insurance.`;
+    case "insured":
+      return `${name} carries commercial general liability insurance written by ${input.insurer.trim()}. You may call ${input.insurer.trim()} at ${input.insurerPhone.trim()} to check the contractor’s insurance coverage.`;
+    case "self_insured":
+      return `${name} is self-insured.`;
+    case "llc_security":
+      return `${name} is a limited liability company that carries liability insurance or maintains other security as required by law. You may call ${input.insurer.trim()} at ${input.insurerPhone.trim()} to check on the contractor’s insurance coverage or security.`;
+  }
+}
+
+/** The workers' compensation statement the statute prints for this status. */
+export function wcStatement(input: { status: WcStatus; name: string }): string {
+  const name = input.name.trim() || "This contractor";
+  return input.status === "exempt_no_employees"
+    ? `${name} has no employees and is exempt from workers’ compensation requirements.`
+    : `${name} carries workers’ compensation insurance for all employees.`;
+}
+
+/** VOLTEIRA_WORDING: B&P 7159(c)(4) says what this statement must say, not its words. */
+export const LIEN_RELEASE_STATEMENT =
+  "Upon satisfactory payment being made for any portion of the work performed, the contractor, prior to any further payment being made, shall furnish to you a full and unconditional release from any potential lien claimant claim or mechanics lien authorized pursuant to Sections 8400 and 8404 of the Civil Code for that portion of the work for which payment has been made.";
+
+/** VOLTEIRA_WORDING: B&P 7159(c)(6), placed close to the signatures. */
+export const BOND_NOTICE = "You, the owner or tenant, have the right to require the contractor to have a performance and payment bond.";
+
+/** VOLTEIRA_WORDING: B&P 7159(e)(3)(A)-(C). */
+export const EXTRA_WORK_RIGHTS: readonly string[] = [
+  "You may not require the contractor to perform extra or change-order work without providing written authorization prior to the commencement of work covered by the new change order.",
+  "Extra work or a change order is not enforceable against you unless the change order also identifies all of the following in writing prior to the commencement of work covered by the new change order: (i) the scope of work encompassed by the order; (ii) the amount to be added or subtracted from the contract; and (iii) the effect the order will make in the progress payments or the completion date.",
+  "The contractor’s failure to comply with these requirements does not preclude the recovery of compensation for work performed based upon legal or equitable remedies designed to prevent unjust enrichment.",
+];
+
+/** VOLTEIRA_WORDING: B&P 7159(d)(10)(A) asks for a statement of what substantial commencement is. */
+export const SUBSTANTIAL_COMMENCEMENT =
+  "Work is substantially commenced when the contractor or its workers arrive at the property and begin performing the work described in this contract, including delivering materials to the property for that work.";
+
+/** VOLTEIRA_WORDING: B&P 7159(c)(3)(B)(ii)-(iii), the first-page lead-in and help line. */
+export function firstPageCancellationLines(input: { name: string; address: string; email: string; phone: string }): string[] {
+  return [
+    "You may send the “Notice of Cancellation” to the contractor at the address or email address below.",
+    `${input.name.trim()}, ${input.address.trim()}, ${input.email.trim()}`,
+    `For help locating and filling out the “Notice of Cancellation,” call ${input.phone.trim()}.`,
+  ];
+}
+
+export type ContractContentsInput = {
+  name: string;
+  address: string;
+  email: string;
+  phone: string;
+  cgl: { status: CglStatus; insurer: string; insurerPhone: string } | null;
+  wc: WcStatus | null;
+  /** Whether a subcontractor will be used: the buyer sees the box checked one way or the other. */
+  subcontractors: boolean | null;
+  /** "Dec 15, 2026" */
+  startDate: string;
+  completionDate: string;
+};
+
+/** Why these contents can't be printed yet, or "". */
+export function contractContentsRefusal(input: ContractContentsInput, cancellable: boolean): string {
+  if (!input.cgl) return "Add your liability insurance in Settings → Business → Insurance. The contract has to say whether you carry it.";
+  if ((input.cgl.status === "insured" || input.cgl.status === "llc_security") && (!input.cgl.insurer.trim() || !input.cgl.insurerPhone.trim())) {
+    return "Add your insurance company's name and phone in Settings → Business → Insurance.";
+  }
+  if (!input.wc) return "Add your workers' compensation status in Settings → Business → Insurance.";
+  if (input.subcontractors === null) return "Say whether a subcontractor will be used on this job.";
+  if (!input.startDate.trim() || !input.completionDate.trim()) return "Give the approximate start and completion dates.";
+  if (cancellable && (!input.email.trim() || !input.phone.trim())) {
+    return "Add your business phone and job-alert email in Settings first. The contract tells the customer where to send a cancellation.";
+  }
+  return "";
+}
+
+/** The sections these contents add to a home improvement contract's notices. */
+export function contractContentsSections(input: ContractContentsInput, cancellable: boolean): NoticeSection[] {
+  const sections: NoticeSection[] = [];
+  if (cancellable) {
+    sections.push({ id: "first_page_cancellation", placement: "top", paragraphs: firstPageCancellationLines(input).map((text) => para(text)) });
+  }
+  sections.push(
+    {
+      id: "dates",
+      placement: "terms",
+      paragraphs: [
+        para(START_DATE_HEADING, "heading"),
+        para(input.startDate),
+        para(SUBSTANTIAL_COMMENCEMENT),
+        para(COMPLETION_DATE_HEADING, "heading"),
+        para(input.completionDate),
+      ],
+    },
+    { id: "extra_work_rights", placement: "terms", paragraphs: EXTRA_WORK_RIGHTS.map((text) => para(text)) },
+    { id: "lien_release", placement: "terms", paragraphs: [para(LIEN_RELEASE_STATEMENT)] },
+    {
+      id: "subcontractors",
+      placement: "terms",
+      paragraphs: [
+        para("Will a subcontractor be used on this project?"),
+        para(input.subcontractors ? "[X] Yes   [  ] No" : "[  ] Yes   [X] No"),
+        ...(input.subcontractors ? [para(SUBCONTRACTOR_DISCLAIMER)] : []),
+      ],
+    },
+  );
+  if (input.cgl) {
+    sections.push({ id: "cgl", placement: "terms", paragraphs: [para(CGL_HEADING, "heading"), para(cglStatement({ ...input.cgl, name: input.name }))] });
+  }
+  if (input.wc) {
+    sections.push({ id: "workers_comp", placement: "terms", paragraphs: [para(WC_HEADING, "heading"), para(wcStatement({ status: input.wc, name: input.name }))] });
+  }
+  sections.push({ id: "bond", placement: "cancel", paragraphs: [para(BOND_NOTICE)] });
+  return sections;
+}
+
+/**
+ * The sections for one place on the page, with the first-page "Date you
+ * signed" line filled in from the signature (blank until then; 7159(c)(3)(B)(i)).
+ */
+export function noticesForPage(notices: LegalNotices | null | undefined, placement: NoticePlacement, signedDate: string): NoticeSection[] {
+  return noticesAt(notices, placement).map((section) =>
+    section.id === "first_page_cancellation"
+      ? { ...section, paragraphs: [{ text: `Date you signed this contract: ${signedDate || "________________"}`, style: "body" as const }, ...section.paragraphs] }
+      : section,
+  );
+}
+
+/**
+ * The notices a change order carries: the subcontractor disclaimer, when the
+ * home improvement contract it changes said one will be used (B&P
+ * 7159(c)(7)(C)). Null otherwise. A change order carries no right to cancel.
+ */
+export function changeOrderNotices(agreement: LegalNotices | null): LegalNotices | null {
+  const subcontractors = agreement?.sections.find((section) => section.id === "subcontractors");
+  if (!agreement || !subcontractors?.paragraphs.some((paragraph) => paragraph.text === SUBCONTRACTOR_DISCLAIMER)) return null;
+  return {
+    ...agreement,
+    sections: [{ id: "subcontractors", placement: "terms", paragraphs: [para(SUBCONTRACTOR_DISCLAIMER)] }],
+    cancellationForm: null,
+  };
+}

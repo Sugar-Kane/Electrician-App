@@ -3,6 +3,7 @@ import { ChevronRight, Clock } from "lucide-react";
 
 import { BookingPageSettings, type BookingDomain } from "@/components/booking-page-settings";
 import { BusinessDetailsForm, type BusinessDetails } from "@/components/business-details-form";
+import { InsuranceCard, type InsuranceDetails } from "@/components/insurance-card";
 import { LicenseStatusCard, type LicenseDetails } from "@/components/license-status-card";
 import { businessLicenseWarning } from "@/lib/license-status-server";
 import type { LicenseWarning } from "@/lib/license-status";
@@ -41,6 +42,7 @@ export default async function BusinessSettingsPage() {
   let details = empty;
   let license: LicenseDetails = { status: "", expiresOn: "", verifiedOn: "" };
   let licenseState: LicenseWarning = { level: "none" };
+  let insurance: InsuranceDetails = { cglStatus: "", cglInsurer: "", cglInsurerPhone: "", wcStatus: "" };
   let logo = "";
   let brandColor = "";
   let domains: BookingDomain[] = [];
@@ -56,7 +58,7 @@ export default async function BusinessSettingsPage() {
     const { data } = await supabase
       .from("organizations")
       .select(
-        "name, phone, license_number, license_status, license_expires_on, license_verified_on, base_address_line_1, base_city, base_state, base_postal_code, timezone, slug, logo_path, brand_color, materials_markup_percent",
+        "name, phone, license_number, cgl_status, cgl_insurer, cgl_insurer_phone, wc_status, license_status, license_expires_on, license_verified_on, base_address_line_1, base_city, base_state, base_postal_code, timezone, slug, logo_path, brand_color, materials_markup_percent",
       )
       .eq("id", context.organizationId)
       .maybeSingle();
@@ -78,6 +80,7 @@ export default async function BusinessSettingsPage() {
 
     license = { status: text(row.license_status), expiresOn: text(row.license_expires_on), verifiedOn: text(row.license_verified_on) };
     licenseState = await businessLicenseWarning(context.organizationId);
+    insurance = { cglStatus: text(row.cgl_status), cglInsurer: text(row.cgl_insurer), cglInsurerPhone: text(row.cgl_insurer_phone), wcStatus: text(row.wc_status) };
     logo = logoUrl(text(row.logo_path));
     brandColor = text(row.brand_color);
 
@@ -108,6 +111,9 @@ export default async function BusinessSettingsPage() {
       <BusinessDetailsForm details={details} canManage={canManage} />
       <div className="mt-4">
         <LicenseStatusCard details={license} warning={licenseState} canManage={canManage} />
+      </div>
+      <div className="mt-4">
+        <InsuranceCard details={insurance} canManage={canManage} />
       </div>
 
       {/*

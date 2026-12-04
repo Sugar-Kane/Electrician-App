@@ -1,6 +1,6 @@
 import { documentFont } from "@/components/document-font";
 import { signatureFont } from "@/components/signature-font";
-import { cancellationFormView, noticesAt, type NoticeSection, type NoticeStyle } from "@/lib/ca-home-improvement";
+import { cancellationFormView, noticesAt, noticesForPage, type NoticeSection, type NoticeStyle } from "@/lib/ca-home-improvement";
 import { contractBlocks, signatureSection, unwrapped } from "@/lib/contract-layout";
 import { bodyProvidesSignatures } from "@/lib/contract-signatures";
 import type { ContractDocumentData, ContractSignature } from "@/lib/pdf/contract-document";
@@ -305,7 +305,7 @@ export function ContractPaper({ data }: { data: ContractDocumentData }) {
         </div>
       ) : null}
 
-      <Notices sections={noticesAt(data.notices, "top")} />
+      <Notices sections={noticesForPage(data.notices, "top", data.cancellation?.transactionDate ?? "")} />
 
       <hr className="mt-6 border-[#cbd5e1]" />
 

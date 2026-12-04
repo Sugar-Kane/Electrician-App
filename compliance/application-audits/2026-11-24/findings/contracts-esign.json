@@ -293,11 +293,11 @@
     "requirement_id": "FED-001-010",
     "audit_id": "APP-2026-11-24",
     "target": "Volteira application",
-    "status": "RED",
+    "status": "YELLOW",
     "severity": "high",
     "confidence": "high",
     "expected": "Signed records retained accurately, accessible and protected from alteration for the full retention period.",
-    "actual": "Body and signature fields are frozen by keep_signed_contract_text and figures by keep_signed_contract_figures (inspected live). But: (1) contracts_member_write is FOR ALL, so any org member can DELETE a signed contract through the API; (2) admin_delete_record, delete_job_records and wipe_organization_data delete signed contracts and their documents with no retention check, and documents cascade on contract delete; (3) payment_schedule is not covered by any freeze trigger; (4) rebuildContractPdf re-renders a signed contract with the current letterhead (name, address, license, phone are looked up fresh) and files it as the new current version; documents rows are updatable by members.",
+    "actual": "Body and signature fields are frozen by keep_signed_contract_text and figures by keep_signed_contract_figures (inspected live). But: (1) contracts_member_write is FOR ALL, so any org member can DELETE a signed contract through the API; (2) admin_delete_record, delete_job_records and wipe_organization_data delete signed contracts and their documents with no retention check, and documents cascade on contract delete; (3) payment_schedule is not covered by any freeze trigger; (4) rebuildContractPdf re-renders a signed contract with the current letterhead (name, address, license, phone are looked up fresh) and files it as the new current version; documents rows are updatable by members. UPDATE 2026-12-04: PR #314: a database trigger refuses deleting a signed or cancelled contract, any non-draft invoice or one with money, and any payment, prepayment or refund record, for every role including cascades; TRUNCATE revoked. Override only via a deliberate service-role setting for documented legal deletions. Retention period itself is for counsel.",
     "affected_files": [
       "supabase/migrations/20260812000000_contracts.sql:78",
       "supabase/migrations/20261105010000_admin_data_removal.sql:119",
@@ -324,12 +324,20 @@
         "type": "source-reference",
         "location": "src/app/jobs/[jobId]/contract-actions.ts:556",
         "method": "no signed_at guard before generateContractPdf"
+      },
+      {
+        "type": "source-reference",
+        "location": "supabase/migrations/20261204020000_keep_financial_records.sql",
+        "collected_at": "2026-12-04",
+        "method": "PR #314: a database trigger refuses deleting a signed or cancelled contract, any non-draft invoice or one with money, and any payment, prepayment or refund record, for every role including cascades; TRUNCATE revoked. Override only via a deliberate service-role setting for documented legal deletions."
       }
     ],
     "remediation": "Add a BEFORE DELETE trigger on contracts refusing rows with signed_at (and their documents) unless a retention-expiry/legal-approved path is used; extend keep_signed_contract_figures to payment_schedule; snapshot the letterhead/customer/job blocks into the contract at signing and render signed copies only from that snapshot; refuse rebuildContractPdf for signed contracts (or render the frozen copy); make the signed PDF document row immutable.",
-    "priority": "P1",
-    "legal_review_required": false,
-    "test_result": "not-applicable"
+    "priority": "P2",
+    "legal_review_required": true,
+    "test_result": "not-applicable",
+    "test_ids": [],
+    "status_reason": "Re-graded 2026-12-04. PR #314: a database trigger refuses deleting a signed or cancelled contract, any non-draft invoice or one with money, and any payment, prepayment or refund record, for every role including cascades; TRUNCATE revoked. Override only via a deliberate service-role setting for documented legal deletions. Retention period itself is for counsel."
   },
   {
     "finding_id": "F-FED-001-011-APP",
@@ -712,11 +720,11 @@
     "requirement_id": "CSLB-001-002",
     "audit_id": "APP-2026-11-24",
     "target": "Volteira application",
-    "status": "RED",
+    "status": "YELLOW",
     "severity": "critical",
     "confidence": "high",
     "expected": "A license lapse mid-job is surfaced so the tenant does not keep invoicing/collecting unknowingly.",
-    "actual": "No license status, expiry or verification date is stored, so a lapse can never be surfaced; invoicing and payment requests continue regardless.",
+    "actual": "No license status, expiry or verification date is stored, so a lapse can never be surfaced; invoicing and payment requests continue regardless. UPDATE 2026-12-04: PR #312: the owner records license status, expiry and last check from CSLB's lookup; reminders on every page after 90 days or when missing; when recorded as lapsed, invoices and pay links (screen, assistant, ChatGPT, automatic) are held until an owner or admin acknowledges it (7 days). No automatic CSLB lookup.",
     "affected_files": [
       "src/app/settings/business/actions.ts:81",
       "src/lib/pdf/store.ts:69"
@@ -727,12 +735,22 @@
         "location": "production information_schema.columns for public.contracts and public.organizations",
         "collected_at": "2026-11-25",
         "method": "contracts has kind (agreement|change_order) but no contract type, home-solicitation, senior-buyer, cancellation, consent-version or delivery columns; organizations licensing data is only license_number (free text) and base_address_line_1 - no license status, classifications, expiry, bond, workers' comp, CGL or verification date"
+      },
+      {
+        "type": "source-reference",
+        "location": "src/lib/license-status.ts",
+        "collected_at": "2026-12-04",
+        "method": "PR #312: the owner records license status, expiry and last check from CSLB's lookup; reminders on every page after 90 days or when missing; when recorded as lapsed, invoices and pay links (screen, assistant, ChatGPT, automatic) are held until an owner or admin acknowledges it (7 days). No automatic "
       }
     ],
     "remediation": "Store CSLB status/expiry with verification date; show a blocking banner and require acknowledgement before invoices/pay links when status is not Active or verification is stale.",
-    "priority": "P1",
+    "priority": "P2",
     "legal_review_required": true,
-    "test_result": "not-applicable"
+    "test_result": "passed",
+    "test_ids": [
+      "CT-LICENSE-001"
+    ],
+    "status_reason": "Re-graded 2026-12-04. PR #312: the owner records license status, expiry and last check from CSLB's lookup; reminders on every page after 90 days or when missing; when recorded as lapsed, invoices and pay links (screen, assistant, ChatGPT, automatic) are held until an owner or admin acknowledges it (7 days). No automatic CSLB lookup."
   },
   {
     "finding_id": "F-CSLB-001-003-APP",
@@ -1187,11 +1205,11 @@
     "requirement_id": "CSLB-003-001",
     "audit_id": "APP-2026-11-24",
     "target": "Volteira application",
-    "status": "RED",
+    "status": "YELLOW",
     "severity": "critical",
     "confidence": "medium",
     "expected": "Contract and changes signed by both parties before work; app does not let a home-improvement job be marked started until fully signed.",
-    "actual": "Both parties can sign (contractor via sign_contract_as_contractor, customer via sign_contract_in_app), but job scheduling/workflow never checks contract signature status; a job can be scheduled and progressed with no signed contract.",
+    "actual": "Both parties can sign (contractor via sign_contract_as_contractor, customer via sign_contract_in_app), but job scheduling/workflow never checks contract signature status; a job can be scheduled and progressed with no signed contract. UPDATE 2026-12-04: PR #312: starting home improvement work without a contract signed by both parties requires an acknowledgement, recorded on the job (warn, not block, by Adam's decision).",
     "affected_files": [
       "src/lib/job-workflow.ts:1",
       "src/lib/job-stage.ts:1",
@@ -1208,12 +1226,22 @@
         "type": "source-reference",
         "location": "src/lib/job-workflow.ts:1",
         "method": "no reference to contracts/signed_at"
+      },
+      {
+        "type": "source-reference",
+        "location": "src/lib/ca-home-improvement.ts",
+        "collected_at": "2026-12-04",
+        "method": "PR #312: starting home improvement work without a contract signed by both parties requires an acknowledgement, recorded on the job (warn, not block, by Adam's decision)."
       }
     ],
     "remediation": "Block the in-progress/started transition (and crew dispatch) for home-improvement jobs without a contract signed by both parties.",
-    "priority": "P1",
-    "legal_review_required": false,
-    "test_result": "not-applicable"
+    "priority": "P2",
+    "legal_review_required": true,
+    "test_result": "passed",
+    "test_ids": [
+      "CT-HIC-008"
+    ],
+    "status_reason": "Re-graded 2026-12-04. PR #312: starting home improvement work without a contract signed by both parties requires an acknowledgement, recorded on the job (warn, not block, by Adam's decision)."
   },
   {
     "finding_id": "F-CSLB-003-002-APP",
@@ -1283,11 +1311,11 @@
     "requirement_id": "CSLB-003-004",
     "audit_id": "APP-2026-11-24",
     "target": "Volteira application",
-    "status": "RED",
+    "status": "YELLOW",
     "severity": "high",
     "confidence": "high",
     "expected": "Page 1 shows buyer's signing date and the contractor's cancellation mailing address preceded by the statutory lead-in.",
-    "actual": "Rendered synthetic contract: page 1 shows contract date and the business base address in the letterhead, but the buyer signing date prints only in the signature block, which falls on page 2; there is no 'Notice of Cancellation may be sent to the contractor at the address noted' statement.",
+    "actual": "Rendered synthetic contract: page 1 shows contract date and the business base address in the letterhead, but the buyer signing date prints only in the signature block, which falls on page 2; there is no 'Notice of Cancellation may be sent to the contractor at the address noted' statement. UPDATE 2026-12-04: PR #314: home improvement contracts now print a first-page block with the date the buyer signed (filled at signing), the lead-in, the contractor's name, address and email for the Notice of Cancellation, and a phone number for help (Volteira wording for the lead-in, for counsel).",
     "affected_files": [
       "src/lib/pdf/contract-document.tsx:79",
       "src/lib/pdf/letterhead.tsx:121",
@@ -1300,23 +1328,33 @@
         "collected_at": "2026-11-25",
         "method": "STARTER_TEMPLATE filled with synthetic facts (Fixture Electric, Lic. 0000000, Test Customer, $8,000.00, deposit/installment/balance plan) via fillTemplate + contractPaymentTerms + withPaymentSchedule, rendered with the app's ContractDocument through @react-pdf renderToBuffer (loaded with jiti, no database); text extracted with pdftotext -layout; type size measured with pdftotext -bbox (20pt business name = 22.34 units, so 11.17 = 10pt, 12.29 = 11pt, 8.94 = 8pt).",
         "limitations": "Default starter template only; a tenant's own pasted template is rendered verbatim and may differ. Letterhead values supplied directly rather than read from the organizations row."
+      },
+      {
+        "type": "source-reference",
+        "location": "src/lib/ca-home-improvement.ts",
+        "collected_at": "2026-12-04",
+        "method": "PR #314: home improvement contracts now print a first-page block with the date the buyer signed (filled at signing), the lead-in, the contractor's name, address and email for the Notice of Cancellation, and a phone number for help (Volteira wording for the lead-in, for counsel)."
       }
     ],
     "remediation": "Add a page-1 block (body type size) with buyer signing date (stamped at signing) and the cancellation address with the statutory lead-in.",
-    "priority": "P1",
-    "legal_review_required": false,
-    "test_result": "not-applicable"
+    "priority": "P2",
+    "legal_review_required": true,
+    "test_result": "passed",
+    "test_ids": [
+      "CT-HIC-010"
+    ],
+    "status_reason": "Re-graded 2026-12-04. PR #314: home improvement contracts now print a first-page block with the date the buyer signed (filled at signing), the lead-in, the contractor's name, address and email for the Notice of Cancellation, and a phone number for help (Volteira wording for the lead-in, for counsel)."
   },
   {
     "finding_id": "F-CSLB-003-005-APP",
     "requirement_id": "CSLB-003-005",
     "audit_id": "APP-2026-11-24",
     "target": "Volteira application",
-    "status": "RED",
+    "status": "YELLOW",
     "severity": "high",
     "confidence": "high",
     "expected": "Statement that a full unconditional lien release will be furnished after each satisfactory payment.",
-    "actual": "Missing. The default STARTER_TEMPLATE (WORK AGREEMENT / SCOPE OF WORK / PRICE / PAYMENT / ACCESS AND CONDITIONS) and the rendered synthetic contract contain no such text; the app has no fixed statutory block it appends, so tenant templates are rendered verbatim with nothing added.",
+    "actual": "Missing. The default STARTER_TEMPLATE (WORK AGREEMENT / SCOPE OF WORK / PRICE / PAYMENT / ACCESS AND CONDITIONS) and the rendered synthetic contract contain no such text; the app has no fixed statutory block it appends, so tenant templates are rendered verbatim with nothing added. UPDATE 2026-12-04: PR #314: home improvement contracts now print the 7159(c)(4) lien release statement (Volteira wording tracking the statute, for counsel).",
     "affected_files": [
       "src/lib/contract-template.ts:193"
     ],
@@ -1327,12 +1365,22 @@
         "collected_at": "2026-11-25",
         "method": "STARTER_TEMPLATE filled with synthetic facts (Fixture Electric, Lic. 0000000, Test Customer, $8,000.00, deposit/installment/balance plan) via fillTemplate + contractPaymentTerms + withPaymentSchedule, rendered with the app's ContractDocument through @react-pdf renderToBuffer (loaded with jiti, no database); text extracted with pdftotext -layout; type size measured with pdftotext -bbox (20pt business name = 22.34 units, so 11.17 = 10pt, 12.29 = 11pt, 8.94 = 8pt).",
         "limitations": "Default starter template only; a tenant's own pasted template is rendered verbatim and may differ. Letterhead values supplied directly rather than read from the organizations row."
+      },
+      {
+        "type": "source-reference",
+        "location": "src/lib/ca-home-improvement.ts",
+        "collected_at": "2026-12-04",
+        "method": "PR #314: home improvement contracts now print the 7159(c)(4) lien release statement (Volteira wording tracking the statute, for counsel)."
       }
     ],
     "remediation": "Add a non-removable, versioned California home-improvement statutory block (rendered by ContractDocument, not part of the editable template) that is selected by contract type, with text taken verbatim from the official code after legal sign-off; refuse to issue a home-improvement contract whose template would omit it.",
-    "priority": "P1",
-    "legal_review_required": false,
-    "test_result": "not-applicable"
+    "priority": "P2",
+    "legal_review_required": true,
+    "test_result": "passed",
+    "test_ids": [
+      "CT-HIC-010"
+    ],
+    "status_reason": "Re-graded 2026-12-04. PR #314: home improvement contracts now print the 7159(c)(4) lien release statement (Volteira wording tracking the statute, for counsel)."
   },
   {
     "finding_id": "F-CSLB-003-006-APP",
@@ -1367,11 +1415,11 @@
     "requirement_id": "CSLB-003-007",
     "audit_id": "APP-2026-11-24",
     "target": "Volteira application",
-    "status": "RED",
+    "status": "YELLOW",
     "severity": "high",
     "confidence": "high",
     "expected": "In close proximity to the signatures, a notice that the owner or tenant may require a performance and payment bond (B&P 7159(c)(6); no type-size rule).",
-    "actual": "Missing; the signature block text is only 'By signing below both parties agree to the work and the price set out above.' (not shown once signed).",
+    "actual": "Missing; the signature block text is only 'By signing below both parties agree to the work and the price set out above.' (not shown once signed). UPDATE 2026-12-04: PR #314: home improvement contracts now print the performance and payment bond notice directly above the signatures (Volteira wording, for counsel).",
     "affected_files": [
       "src/lib/contract-layout.ts:94",
       "src/lib/contract-template.ts:193"
@@ -1383,12 +1431,22 @@
         "collected_at": "2026-11-25",
         "method": "STARTER_TEMPLATE filled with synthetic facts (Fixture Electric, Lic. 0000000, Test Customer, $8,000.00, deposit/installment/balance plan) via fillTemplate + contractPaymentTerms + withPaymentSchedule, rendered with the app's ContractDocument through @react-pdf renderToBuffer (loaded with jiti, no database); text extracted with pdftotext -layout; type size measured with pdftotext -bbox (20pt business name = 22.34 units, so 11.17 = 10pt, 12.29 = 11pt, 8.94 = 8pt).",
         "limitations": "Default starter template only; a tenant's own pasted template is rendered verbatim and may differ. Letterhead values supplied directly rather than read from the organizations row."
+      },
+      {
+        "type": "source-reference",
+        "location": "src/lib/ca-home-improvement.ts",
+        "collected_at": "2026-12-04",
+        "method": "PR #314: home improvement contracts now print the performance and payment bond notice directly above the signatures (Volteira wording, for counsel)."
       }
     ],
     "remediation": "Add a non-removable, versioned California home-improvement statutory block (rendered by ContractDocument, not part of the editable template) that is selected by contract type, with text taken verbatim from the official code after legal sign-off; refuse to issue a home-improvement contract whose template would omit it. Place the bond notice immediately above the signature lines.",
-    "priority": "P1",
-    "legal_review_required": false,
-    "test_result": "not-applicable"
+    "priority": "P2",
+    "legal_review_required": true,
+    "test_result": "passed",
+    "test_ids": [
+      "CT-HIC-010"
+    ],
+    "status_reason": "Re-graded 2026-12-04. PR #314: home improvement contracts now print the performance and payment bond notice directly above the signatures (Volteira wording, for counsel)."
   },
   {
     "finding_id": "F-CSLB-003-008-APP",
@@ -1762,11 +1820,11 @@
     "requirement_id": "CSLB-003-018",
     "audit_id": "APP-2026-11-24",
     "target": "Volteira application",
-    "status": "RED",
+    "status": "YELLOW",
     "severity": "high",
     "confidence": "high",
     "expected": "Statement of what constitutes substantial commencement; 'Approximate Start Date' heading and date.",
-    "actual": "Missing; the template only says 'scheduled for {{job_date}}', which falls back to 'a date to be agreed'.",
+    "actual": "Missing; the template only says 'scheduled for {{job_date}}', which falls back to 'a date to be agreed'. UPDATE 2026-12-04: PR #314: home improvement contracts now print 'Approximate Start Date' with the date and a substantial-commencement statement (Volteira wording, for counsel); drafting requires the date.",
     "affected_files": [
       "src/lib/contract-template.ts:193",
       "src/app/jobs/[jobId]/contract-actions.ts:400"
@@ -1778,23 +1836,34 @@
         "collected_at": "2026-11-25",
         "method": "STARTER_TEMPLATE filled with synthetic facts (Fixture Electric, Lic. 0000000, Test Customer, $8,000.00, deposit/installment/balance plan) via fillTemplate + contractPaymentTerms + withPaymentSchedule, rendered with the app's ContractDocument through @react-pdf renderToBuffer (loaded with jiti, no database); text extracted with pdftotext -layout; type size measured with pdftotext -bbox (20pt business name = 22.34 units, so 11.17 = 10pt, 12.29 = 11pt, 8.94 = 8pt).",
         "limitations": "Default starter template only; a tenant's own pasted template is rendered verbatim and may differ. Letterhead values supplied directly rather than read from the organizations row."
+      },
+      {
+        "type": "source-reference",
+        "location": "src/lib/ca-home-improvement.ts",
+        "collected_at": "2026-12-04",
+        "method": "PR #314: home improvement contracts now print 'Approximate Start Date' with the date and a substantial-commencement statement (Volteira wording, for counsel); drafting requires the date."
       }
     ],
     "remediation": "Add a non-removable, versioned California home-improvement statutory block (rendered by ContractDocument, not part of the editable template) that is selected by contract type, with text taken verbatim from the official code after legal sign-off; refuse to issue a home-improvement contract whose template would omit it. Require an approximate start date.",
-    "priority": "P1",
-    "legal_review_required": false,
-    "test_result": "not-applicable"
+    "priority": "P2",
+    "legal_review_required": true,
+    "test_result": "passed",
+    "test_ids": [
+      "CT-HIC-009",
+      "CT-HIC-010"
+    ],
+    "status_reason": "Re-graded 2026-12-04. PR #314: home improvement contracts now print 'Approximate Start Date' with the date and a substantial-commencement statement (Volteira wording, for counsel); drafting requires the date."
   },
   {
     "finding_id": "F-CSLB-003-019-APP",
     "requirement_id": "CSLB-003-019",
     "audit_id": "APP-2026-11-24",
     "target": "Volteira application",
-    "status": "RED",
+    "status": "YELLOW",
     "severity": "high",
     "confidence": "high",
     "expected": "'Approximate Completion Date' heading and date.",
-    "actual": "Missing; no completion date field and the scope prompt forbids promising a completion date.",
+    "actual": "Missing; no completion date field and the scope prompt forbids promising a completion date. UPDATE 2026-12-04: PR #314: home improvement contracts now print 'Approximate Completion Date' with the date; drafting requires it.",
     "affected_files": [
       "src/lib/contract-template.ts:193",
       "src/lib/contract-template.ts:240"
@@ -1806,12 +1875,23 @@
         "collected_at": "2026-11-25",
         "method": "STARTER_TEMPLATE filled with synthetic facts (Fixture Electric, Lic. 0000000, Test Customer, $8,000.00, deposit/installment/balance plan) via fillTemplate + contractPaymentTerms + withPaymentSchedule, rendered with the app's ContractDocument through @react-pdf renderToBuffer (loaded with jiti, no database); text extracted with pdftotext -layout; type size measured with pdftotext -bbox (20pt business name = 22.34 units, so 11.17 = 10pt, 12.29 = 11pt, 8.94 = 8pt).",
         "limitations": "Default starter template only; a tenant's own pasted template is rendered verbatim and may differ. Letterhead values supplied directly rather than read from the organizations row."
+      },
+      {
+        "type": "source-reference",
+        "location": "src/lib/ca-home-improvement.ts",
+        "collected_at": "2026-12-04",
+        "method": "PR #314: home improvement contracts now print 'Approximate Completion Date' with the date; drafting requires it."
       }
     ],
     "remediation": "Add a required approximate completion date and heading.",
-    "priority": "P1",
-    "legal_review_required": false,
-    "test_result": "not-applicable"
+    "priority": "P2",
+    "legal_review_required": true,
+    "test_result": "passed",
+    "test_ids": [
+      "CT-HIC-009",
+      "CT-HIC-010"
+    ],
+    "status_reason": "Re-graded 2026-12-04. PR #314: home improvement contracts now print 'Approximate Completion Date' with the date; drafting requires it."
   },
   {
     "finding_id": "F-CSLB-003-020-APP",
@@ -1883,11 +1963,11 @@
     "requirement_id": "CSLB-003-022",
     "audit_id": "APP-2026-11-24",
     "target": "Volteira application",
-    "status": "RED",
+    "status": "YELLOW",
     "severity": "high",
     "confidence": "high",
     "expected": "'Commercial General Liability Insurance (CGL)' notice with the correct statement from stored tenant data; never defaults to 'carries insurance'.",
-    "actual": "Missing; no CGL data is stored.",
+    "actual": "Missing; no CGL data is stored. UPDATE 2026-12-04: PR #314: home improvement contracts now print the CGL heading and the statute's statement (A)-(D) for the status and insurer the owner enters in Settings → Business → Insurance; drafting refuses until entered.",
     "affected_files": [
       "src/lib/contract-template.ts:193",
       "src/app/settings/business/actions.ts:81"
@@ -1905,23 +1985,33 @@
         "location": "production information_schema.columns for public.contracts and public.organizations",
         "collected_at": "2026-11-25",
         "method": "contracts has kind (agreement|change_order) but no contract type, home-solicitation, senior-buyer, cancellation, consent-version or delivery columns; organizations licensing data is only license_number (free text) and base_address_line_1 - no license status, classifications, expiry, bond, workers' comp, CGL or verification date"
+      },
+      {
+        "type": "source-reference",
+        "location": "src/lib/ca-home-improvement.ts",
+        "collected_at": "2026-12-04",
+        "method": "PR #314: home improvement contracts now print the CGL heading and the statute's statement (A)-(D) for the status and insurer the owner enters in Settings → Business → Insurance; drafting refuses until entered."
       }
     ],
     "remediation": "Store CGL status/insurer/phone per tenant and render the matching statutory statement.",
-    "priority": "P1",
+    "priority": "P2",
     "legal_review_required": true,
-    "test_result": "not-applicable"
+    "test_result": "passed",
+    "test_ids": [
+      "CT-HIC-009"
+    ],
+    "status_reason": "Re-graded 2026-12-04. PR #314: home improvement contracts now print the CGL heading and the statute's statement (A)-(D) for the status and insurer the owner enters in Settings → Business → Insurance; drafting refuses until entered."
   },
   {
     "finding_id": "F-CSLB-003-023-APP",
     "requirement_id": "CSLB-003-023",
     "audit_id": "APP-2026-11-24",
     "target": "Volteira application",
-    "status": "RED",
+    "status": "YELLOW",
     "severity": "high",
     "confidence": "high",
     "expected": "'Workers' Compensation Insurance' notice matching the CSLB record.",
-    "actual": "Missing; no workers' compensation data is stored.",
+    "actual": "Missing; no workers' compensation data is stored. UPDATE 2026-12-04: PR #314: home improvement contracts now print the Workers' Compensation heading and statement (A)/(B) for the status the owner enters; drafting refuses until entered. Not checked against the CSLB record automatically.",
     "affected_files": [
       "src/lib/contract-template.ts:193",
       "src/app/settings/business/actions.ts:81"
@@ -1939,23 +2029,33 @@
         "location": "production information_schema.columns for public.contracts and public.organizations",
         "collected_at": "2026-11-25",
         "method": "contracts has kind (agreement|change_order) but no contract type, home-solicitation, senior-buyer, cancellation, consent-version or delivery columns; organizations licensing data is only license_number (free text) and base_address_line_1 - no license status, classifications, expiry, bond, workers' comp, CGL or verification date"
+      },
+      {
+        "type": "source-reference",
+        "location": "src/lib/ca-home-improvement.ts",
+        "collected_at": "2026-12-04",
+        "method": "PR #314: home improvement contracts now print the Workers' Compensation heading and statement (A)/(B) for the status the owner enters; drafting refuses until entered. Not checked against the CSLB record automatically."
       }
     ],
     "remediation": "Store WC status from verification and render the matching statement.",
-    "priority": "P1",
-    "legal_review_required": false,
-    "test_result": "not-applicable"
+    "priority": "P2",
+    "legal_review_required": true,
+    "test_result": "passed",
+    "test_ids": [
+      "CT-HIC-009"
+    ],
+    "status_reason": "Re-graded 2026-12-04. PR #314: home improvement contracts now print the Workers' Compensation heading and statement (A)/(B) for the status the owner enters; drafting refuses until entered. Not checked against the CSLB record automatically."
   },
   {
     "finding_id": "F-CSLB-003-024-APP",
     "requirement_id": "CSLB-003-024",
     "audit_id": "APP-2026-11-24",
     "target": "Volteira application",
-    "status": "RED",
+    "status": "YELLOW",
     "severity": "high",
     "confidence": "high",
     "expected": "Notice of buyer's rights regarding extra/change-order work.",
-    "actual": "Missing. The default STARTER_TEMPLATE (WORK AGREEMENT / SCOPE OF WORK / PRICE / PAYMENT / ACCESS AND CONDITIONS) and the rendered synthetic contract contain no such text; the app has no fixed statutory block it appends, so tenant templates are rendered verbatim with nothing added.",
+    "actual": "Missing. The default STARTER_TEMPLATE (WORK AGREEMENT / SCOPE OF WORK / PRICE / PAYMENT / ACCESS AND CONDITIONS) and the rendered synthetic contract contain no such text; the app has no fixed statutory block it appends, so tenant templates are rendered verbatim with nothing added. UPDATE 2026-12-04: PR #314: home improvement contracts now print the 7159(e)(3) extra-work rights (Volteira wording tracking the statute, for counsel).",
     "affected_files": [
       "src/lib/contract-template.ts:193"
     ],
@@ -1966,12 +2066,22 @@
         "collected_at": "2026-11-25",
         "method": "STARTER_TEMPLATE filled with synthetic facts (Fixture Electric, Lic. 0000000, Test Customer, $8,000.00, deposit/installment/balance plan) via fillTemplate + contractPaymentTerms + withPaymentSchedule, rendered with the app's ContractDocument through @react-pdf renderToBuffer (loaded with jiti, no database); text extracted with pdftotext -layout; type size measured with pdftotext -bbox (20pt business name = 22.34 units, so 11.17 = 10pt, 12.29 = 11pt, 8.94 = 8pt).",
         "limitations": "Default starter template only; a tenant's own pasted template is rendered verbatim and may differ. Letterhead values supplied directly rather than read from the organizations row."
+      },
+      {
+        "type": "source-reference",
+        "location": "src/lib/ca-home-improvement.ts",
+        "collected_at": "2026-12-04",
+        "method": "PR #314: home improvement contracts now print the 7159(e)(3) extra-work rights (Volteira wording tracking the statute, for counsel)."
       }
     ],
     "remediation": "Add a non-removable, versioned California home-improvement statutory block (rendered by ContractDocument, not part of the editable template) that is selected by contract type, with text taken verbatim from the official code after legal sign-off; refuse to issue a home-improvement contract whose template would omit it.",
-    "priority": "P1",
-    "legal_review_required": false,
-    "test_result": "not-applicable"
+    "priority": "P2",
+    "legal_review_required": true,
+    "test_result": "passed",
+    "test_ids": [
+      "CT-HIC-010"
+    ],
+    "status_reason": "Re-graded 2026-12-04. PR #314: home improvement contracts now print the 7159(e)(3) extra-work rights (Volteira wording tracking the statute, for counsel)."
   },
   {
     "finding_id": "F-CSLB-003-025-APP",
@@ -2866,11 +2976,11 @@
     "requirement_id": "CSLB-008-006",
     "audit_id": "APP-2026-11-24",
     "target": "Volteira application",
-    "status": "RED",
+    "status": "YELLOW",
     "severity": "high",
     "confidence": "high",
     "expected": "Lien release statement in home-improvement contracts.",
-    "actual": "Absent (see CSLB-003-005).",
+    "actual": "Absent (see CSLB-003-005). UPDATE 2026-12-04: PR #314: home improvement contracts now print the 7159(c)(4) lien release statement (Volteira wording tracking the statute, for counsel).",
     "affected_files": [
       "src/lib/contract-template.ts:193"
     ],
@@ -2881,12 +2991,22 @@
         "collected_at": "2026-11-25",
         "method": "STARTER_TEMPLATE filled with synthetic facts (Fixture Electric, Lic. 0000000, Test Customer, $8,000.00, deposit/installment/balance plan) via fillTemplate + contractPaymentTerms + withPaymentSchedule, rendered with the app's ContractDocument through @react-pdf renderToBuffer (loaded with jiti, no database); text extracted with pdftotext -layout; type size measured with pdftotext -bbox (20pt business name = 22.34 units, so 11.17 = 10pt, 12.29 = 11pt, 8.94 = 8pt).",
         "limitations": "Default starter template only; a tenant's own pasted template is rendered verbatim and may differ. Letterhead values supplied directly rather than read from the organizations row."
+      },
+      {
+        "type": "source-reference",
+        "location": "src/lib/ca-home-improvement.ts",
+        "collected_at": "2026-12-04",
+        "method": "PR #314: home improvement contracts now print the 7159(c)(4) lien release statement (Volteira wording tracking the statute, for counsel)."
       }
     ],
     "remediation": "Add a non-removable, versioned California home-improvement statutory block (rendered by ContractDocument, not part of the editable template) that is selected by contract type, with text taken verbatim from the official code after legal sign-off; refuse to issue a home-improvement contract whose template would omit it.",
-    "priority": "P1",
-    "legal_review_required": false,
-    "test_result": "not-applicable"
+    "priority": "P2",
+    "legal_review_required": true,
+    "test_result": "passed",
+    "test_ids": [
+      "CT-HIC-010"
+    ],
+    "status_reason": "Re-graded 2026-12-04. PR #314: home improvement contracts now print the 7159(c)(4) lien release statement (Volteira wording tracking the statute, for counsel)."
   },
   {
     "finding_id": "F-CSLB-009-001-APP",
@@ -3394,11 +3514,11 @@
     "requirement_id": "CSLB-012-006",
     "audit_id": "APP-2026-11-24",
     "target": "Volteira application",
-    "status": "RED",
+    "status": "YELLOW",
     "severity": "high",
     "confidence": "high",
     "expected": "Executed contracts, change orders, notices, audit trails, invoices, payments, refunds retained >= 5 years after completion and producible.",
-    "actual": "Signed contracts and their documents can be deleted by any org member through RLS (contracts_member_write FOR ALL) and by admin_delete_record / delete_job_records / wipe_organization_data with no retention check (inspected live); documents cascade on contract and organization deletion.",
+    "actual": "Signed contracts and their documents can be deleted by any org member through RLS (contracts_member_write FOR ALL) and by admin_delete_record / delete_job_records / wipe_organization_data with no retention check (inspected live); documents cascade on contract and organization deletion. UPDATE 2026-12-04: PR #314: signed contracts and change orders, invoices once sent, and payment/refund records can no longer be deleted (trigger, all roles, cascades included). Notices and audit trails beyond these, and a defined retention period, remain open.",
     "affected_files": [
       "supabase/migrations/20260812000000_contracts.sql:78",
       "supabase/migrations/20261105010000_admin_data_removal.sql:119",
@@ -3410,12 +3530,20 @@
         "location": "production pg_policies: contracts_member_write (cmd ALL, any org member, no signed_at condition); documents 'Organization admins can remove documents' (DELETE) and 'members can update documents' (UPDATE); functions private.delete_job_records, private.wipe_organization_data, public.admin_delete_record each 'delete from public.contracts' with no signed_at / retention check; documents.contract_id FK ON DELETE CASCADE",
         "collected_at": "2026-11-25",
         "method": "pg_policies, pg_constraint, pg_proc.prosrc search (definitions only)"
+      },
+      {
+        "type": "source-reference",
+        "location": "supabase/migrations/20261204020000_keep_financial_records.sql",
+        "collected_at": "2026-12-04",
+        "method": "PR #314: signed contracts and change orders, invoices once sent, and payment/refund records can no longer be deleted (trigger, all roles, cascades included). Notices and audit trails beyond these, and a defined retention period, remain open."
       }
     ],
     "remediation": "Add a retention policy: refuse deletion of signed contracts, change orders and payment records within five years of job completion (DB trigger), and route data-removal requests through a retention check.",
-    "priority": "P1",
-    "legal_review_required": false,
-    "test_result": "not-applicable"
+    "priority": "P2",
+    "legal_review_required": true,
+    "test_result": "not-applicable",
+    "test_ids": [],
+    "status_reason": "Re-graded 2026-12-04. PR #314: signed contracts and change orders, invoices once sent, and payment/refund records can no longer be deleted (trigger, all roles, cascades included). Notices and audit trails beyond these, and a defined retention period, remain open."
   },
   {
     "finding_id": "F-CSLB-012-007-APP",
@@ -3511,11 +3639,11 @@
     "requirement_id": "CSLB-003-032",
     "audit_id": "APP-2026-11-24",
     "target": "Volteira application",
-    "status": "RED",
+    "status": "YELLOW",
     "severity": "high",
     "confidence": "high",
     "expected": "Contract and change orders carry the 7159(c)(7) subcontractor-use Yes/No checkbox and disclaimer.",
-    "actual": "Not present: the default template and the rendered synthetic contract (evidence/contracts-default-contract-synthetic.txt) contain no subcontractor-use checkbox or disclaimer, and change orders carry none.",
+    "actual": "Not present: the default template and the rendered synthetic contract (evidence/contracts-default-contract-synthetic.txt) contain no subcontractor-use checkbox or disclaimer, and change orders carry none. UPDATE 2026-12-04: PR #314: home improvement contracts now print the subcontractor Yes/No box (answered at drafting) and, when Yes, the statute's disclaimer, repeated on each change order.",
     "affected_files": [
       "src/lib/contract-layout.ts:94",
       "src/lib/contract-template.ts:193"
@@ -3527,11 +3655,22 @@
         "collected_at": "2026-11-25",
         "method": "STARTER_TEMPLATE filled with synthetic facts (Fixture Electric, Lic. 0000000, Test Customer, $8,000.00, deposit/installment/balance plan) via fillTemplate + contractPaymentTerms + withPaymentSchedule, rendered with the app's ContractDocument through @react-pdf renderToBuffer (loaded with jiti, no database); text extracted with pdftotext -layout; type size measured with pdftotext -bbox (20pt business name = 22.34 units, so 11.17 = 10pt, 12.29 = 11pt, 8.94 = 8pt).",
         "limitations": "Default starter template only; a tenant's own pasted template is rendered verbatim and may differ. Letterhead values supplied directly rather than read from the organizations row."
+      },
+      {
+        "type": "source-reference",
+        "location": "src/lib/ca-home-improvement.ts",
+        "collected_at": "2026-12-04",
+        "method": "PR #314: home improvement contracts now print the subcontractor Yes/No box (answered at drafting) and, when Yes, the statute's disclaimer, repeated on each change order."
       }
     ],
     "remediation": "Add the 7159(c)(7) checkbox and disclaimer to the locked California home-improvement statutory block and to change orders, wording verbatim after legal sign-off.",
-    "priority": "P1",
-    "legal_review_required": false,
-    "test_result": "not-applicable"
+    "priority": "P2",
+    "legal_review_required": true,
+    "test_result": "passed",
+    "test_ids": [
+      "CT-HIC-009",
+      "CT-HIC-011"
+    ],
+    "status_reason": "Re-graded 2026-12-04. PR #314: home improvement contracts now print the subcontractor Yes/No box (answered at drafting) and, when Yes, the statute's disclaimer, repeated on each change order."
   }
 ]

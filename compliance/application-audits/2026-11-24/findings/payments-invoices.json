@@ -44,11 +44,11 @@
     "requirement_id": "FED-006-002",
     "audit_id": "APP-2026-11-24",
     "target": "Volteira application",
-    "status": "RED",
+    "status": "YELLOW",
     "severity": "high",
     "confidence": "high",
     "expected": "Financial records are not auto-deleted or deletable before the applicable IRS period; retention is documented and export is offered before deletion.",
-    "actual": "No retention rule protects financial records. Row Level Security lets any billing member delete any invoice (sent or paid) directly through the Supabase API, cascading its payments, refunds and revisions; any org member can delete a job, cascading its job_prepayments (money received); an owner can delete the organization, cascading all invoices. The app's delete action refuses only invoices with money against them (src/app/invoices/actions.ts:381); sent unpaid invoices are deletable in-app. No documented retention policy or export-before-closure flow found.",
+    "actual": "No retention rule protects financial records. Row Level Security lets any billing member delete any invoice (sent or paid) directly through the Supabase API, cascading its payments, refunds and revisions; any org member can delete a job, cascading its job_prepayments (money received); an owner can delete the organization, cascading all invoices. The app's delete action refuses only invoices with money against them (src/app/invoices/actions.ts:381); sent unpaid invoices are deletable in-app. No documented retention policy or export-before-closure flow found. UPDATE 2026-12-04: PR #314: the invoices DELETE policy is limited to drafts and a trigger refuses deleting any invoice with payments or refunds, and any payment record; TRUNCATE revoked.",
     "affected_files": [
       "src/app/invoices/actions.ts:381",
       "src/app/invoices/actions.ts:407",
@@ -68,13 +68,21 @@
         "location": "src/app/invoices/actions.ts:381",
         "collected_at": "2026-11-24",
         "method": "App-level guard only; RLS DELETE policy has no status/paid condition."
+      },
+      {
+        "type": "source-reference",
+        "location": "supabase/migrations/20261204020000_keep_financial_records.sql",
+        "collected_at": "2026-12-04",
+        "method": "PR #314: the invoices DELETE policy is limited to drafts and a trigger refuses deleting any invoice with payments or refunds, and any payment record; TRUNCATE revoked."
       }
     ],
     "remediation": "Replace the invoices DELETE policy with one limited to status='draft' with no payments; add a BEFORE DELETE trigger refusing deletion of sent/paid/void invoices and of jobs with invoices or prepayments; change invoice_payments/invoice_refunds/job_prepayments FKs to ON DELETE RESTRICT; restrict job DELETE to billing editors; replace organization hard delete with a closure flow that exports records and retains them for the documented period. Add a money-rule test for the delete guard.",
-    "priority": "P1",
-    "legal_review_required": false,
+    "priority": "P2",
+    "legal_review_required": true,
     "test_result": "not-applicable",
-    "responsible_party": "Volteira platform"
+    "responsible_party": "Volteira platform",
+    "test_ids": [],
+    "status_reason": "Re-graded 2026-12-04. PR #314: the invoices DELETE policy is limited to drafts and a trigger refuses deleting any invoice with payments or refunds, and any payment record; TRUNCATE revoked."
   },
   {
     "finding_id": "F-FED-006-003-APP",

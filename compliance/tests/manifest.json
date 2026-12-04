@@ -1,7 +1,7 @@
 {
   "description": "Compliance tests and the requirements they support. A passing test is evidence for the rule it exercises, not for every pathway that should call that rule; pathway coverage is assessed in the audit findings.",
   "version": "1.0.0",
-  "updated": "2026-11-28",
+  "updated": "2026-12-04",
   "classifications": [
     "automated",
     "browser-assisted",
@@ -343,6 +343,55 @@
         "CSLB-003-001"
       ],
       "what": "Starting home improvement work without a contract signed by both parties needs an acknowledgement, recorded on the job"
+    },
+    {
+      "id": "CT-HIC-009",
+      "file": "src/compliance-tests/home-improvement-contract.test.ts",
+      "classification": "automated",
+      "requirements": [
+        "CSLB-003-022",
+        "CSLB-003-023",
+        "CSLB-003-032",
+        "CSLB-003-018",
+        "CSLB-003-019"
+      ],
+      "what": "Insurance statements, subcontractor disclaimer and date headings match the statute word for word"
+    },
+    {
+      "id": "CT-HIC-010",
+      "file": "src/compliance-tests/home-improvement-contract.test.ts",
+      "classification": "automated",
+      "requirements": [
+        "CSLB-003-004",
+        "CSLB-003-005",
+        "CSLB-003-007",
+        "CSLB-003-018",
+        "CSLB-003-019",
+        "CSLB-003-024",
+        "CSLB-008-006",
+        "CSLB-003-032"
+      ],
+      "what": "A home improvement contract needs insurance, a subcontractor answer, dates and cancellation contacts; the bond notice sits by the signatures"
+    },
+    {
+      "id": "CT-HIC-011",
+      "file": "src/compliance-tests/home-improvement-contract.test.ts",
+      "classification": "automated",
+      "requirements": [
+        "CSLB-003-032"
+      ],
+      "what": "Each change order repeats the subcontractor disclaimer when the contract said one will be used"
+    },
+    {
+      "id": "TI-014",
+      "file": "supabase/migrations/20261204020000_keep_financial_records.sql",
+      "classification": "database-assisted",
+      "requirements": [
+        "FED-001-010",
+        "FED-006-002",
+        "CSLB-012-006"
+      ],
+      "what": "Signed contracts, sent invoices and payment/refund records cannot be deleted or truncated; checked 2026-12-04 on production in a rolled-back transaction"
     }
   ]
 }

@@ -1076,12 +1076,28 @@ export async function requestChangeOrderApproval(
     contractBeforeCents: contractBefore,
   });
 
+  // A home improvement contract that said a subcontractor will be used
+  // carries the same disclaimer on each change order (B&P 7159(c)(7)(C)).
+  const { data: signedAgreement } = await database
+    .from("contracts")
+    .select("legal_notices")
+    .eq("organization_id", input.organizationId)
+    .eq("job_id", order.jobId)
+    .eq("kind", "agreement")
+    .not("signed_at", "is", null)
+    .order("signed_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const { changeOrderNotices, readLegalNotices } = await import("@/lib/ca-home-improvement");
+  const orderNotices = changeOrderNotices(readLegalNotices((signedAgreement as Row | null)?.legal_notices));
+
   const { data: contract, error: contractError } = await database
     .from("contracts")
     .insert({
       organization_id: input.organizationId,
       job_id: order.jobId,
       kind: "change_order",
+      legal_notices: orderNotices,
       body: document.body,
       scope: "",
       unfilled: document.unfilled,

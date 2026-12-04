@@ -150,3 +150,44 @@ export async function saveLicenseStatus(_previous: LicenseState, formData: FormD
   revalidatePath("/", "layout");
   return { error: "", notice: "License details saved." };
 }
+
+export type InsuranceState = { error: string; notice?: string };
+
+const CGL_VALUES = new Set(["none", "insured", "self_insured", "llc_security"]);
+const WC_VALUES = new Set(["exempt_no_employees", "insured"]);
+
+/**
+ * What the business's home improvement contracts say about its insurance
+ * (B&P 7159(e)(1)-(2)). Owners and admins only; RLS decides too.
+ */
+export async function saveInsurance(_previous: InsuranceState, formData: FormData): Promise<InsuranceState> {
+  const { data: membership } = await activeMembership();
+  const organizationId = typeof membership?.organization_id === "string" ? membership.organization_id : "";
+  const role = typeof membership?.role === "string" ? membership.role : "";
+  if (!organizationId) return { error: "You are not a member of a business." };
+  if (role !== "owner" && role !== "admin") return { error: "Only an owner or administrator can change the insurance details." };
+
+  const cgl = field(formData, "cglStatus");
+  const wc = field(formData, "wcStatus");
+  const insurer = field(formData, "cglInsurer").slice(0, 120);
+  const insurerPhone = field(formData, "cglInsurerPhone").slice(0, 40);
+  if (cgl && !CGL_VALUES.has(cgl)) return { error: "Choose your liability insurance situation." };
+  if (wc && !WC_VALUES.has(wc)) return { error: "Choose your workers' compensation situation." };
+  if ((cgl === "insured" || cgl === "llc_security") && (!insurer || !insurerPhone)) {
+    return { error: "Give the insurance company (or trust company or bank) and its phone number. Customers are told to call it." };
+  }
+
+  const supabase = asFlexibleClient(await createClient());
+  const { error } = await supabase
+    .from("organizations")
+    .update({
+      cgl_status: cgl || null,
+      cgl_insurer: cgl === "insured" || cgl === "llc_security" ? insurer : null,
+      cgl_insurer_phone: cgl === "insured" || cgl === "llc_security" ? insurerPhone : null,
+      wc_status: wc || null,
+    })
+    .eq("id", organizationId);
+  if (error) return { error: "Those insurance details could not be saved." };
+  revalidatePath("/settings/business");
+  return { error: "", notice: "Insurance saved. New home improvement contracts will state it." };
+}

@@ -634,7 +634,7 @@ export function ContractPage({
  * five business days to cancel; work agreed at the business's own place of
  * business carries no right to cancel.
  */
-function ContractTypeFields({ customerType }: { customerType: string }) {
+function ContractTypeFields({ customerType, scheduledDate }: { customerType: string; scheduledDate: string }) {
   const [type, setType] = useState<ContractType>(defaultContractType(customerType));
   const chosen = CONTRACT_TYPES.find((entry) => entry.value === type);
   return (
@@ -675,6 +675,36 @@ function ContractTypeFields({ customerType }: { customerType: string }) {
             <input type="checkbox" name="negotiatedAtBusiness" className="h-4 w-4" />
             Agreed at our own place of business (no right to cancel)
           </label>
+          <fieldset>
+            <legend className="text-sm font-medium">Will a subcontractor be used?</legend>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {[
+                { value: "no", label: "No" },
+                { value: "yes", label: "Yes" },
+              ].map((option) => (
+                <label key={option.value} className="tap-target flex min-h-12 items-center gap-2 rounded-control border border-line px-3 text-sm">
+                  <input type="radio" name="subcontractors" value={option.value} required className="h-4 w-4" />
+                  {option.label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="block text-sm font-medium">
+              Approximate start date
+              <input
+                type="date"
+                name="startDate"
+                required
+                defaultValue={scheduledDate}
+                className="mt-1 block min-h-12 w-full rounded-control border border-line bg-surface px-3 text-base"
+              />
+            </label>
+            <label className="block text-sm font-medium">
+              Approximate completion date
+              <input type="date" name="completionDate" required className="mt-1 block min-h-12 w-full rounded-control border border-line bg-surface px-3 text-base" />
+            </label>
+          </div>
         </>
       ) : null}
     </div>
@@ -773,6 +803,7 @@ export function JobContract({
   jobNumber,
   contracts,
   customerType = "residential",
+  scheduledDate = "",
   customerName = "",
   customerPhone = "",
   customerEmail = "",
@@ -796,6 +827,8 @@ export function JobContract({
   changes?: AgreementChangeSummary;
   /** "residential" or "commercial": residential work defaults to a home improvement contract. */
   customerType?: string;
+  /** "2026-12-15": the start date a home improvement contract proposes. */
+  scheduledDate?: string;
 }) {
   const [state, action] = useActionState(generateContract, initialState);
   const [orderState, orderAction] = useActionState(generateChangeOrder, initialState);
@@ -824,7 +857,7 @@ export function JobContract({
   const generate = (
     <form action={action}>
       <input type="hidden" name="jobNumber" value={jobNumber} />
-      <ContractTypeFields customerType={customerType} />
+      <ContractTypeFields customerType={customerType} scheduledDate={scheduledDate} />
       <GenerateButton existing={contracts.length > 0} />
     </form>
   );

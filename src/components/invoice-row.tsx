@@ -66,8 +66,9 @@ export function InvoiceRow({ invoice }: { invoice: PilotInvoice }) {
 
   const Icon = STATUS_ICONS[invoice.state] ?? ReceiptText;
   // The demo fixtures have no database row, so there is nothing to delete and
-  // the gesture is not offered on them.
-  const deletable = Boolean(invoice.recordId);
+  // the gesture is not offered on them. Only a draft can be deleted: a sent
+  // invoice is kept as a record and voided instead.
+  const deletable = Boolean(invoice.recordId) && invoice.state === "draft";
 
   function onTouchStart(event: React.TouchEvent) {
     const touch = event.touches[0];
