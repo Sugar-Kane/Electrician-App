@@ -412,6 +412,17 @@
         "FED-002-005"
       ],
       "what": "A number that asked to stop is not texted on any customer record of the business; a wrong-number reply blocks only its own record; the compliance engine blocks the text"
+    },
+    {
+      "id": "CT-BREACH-001",
+      "file": "src/compliance-tests/breach-clocks.test.ts",
+      "classification": "automated",
+      "requirements": [
+        "CA-004-002",
+        "CA-004-005",
+        "CA-004-006"
+      ],
+      "what": "Breach notification clocks run from discovery by whose data it is (tenants told immediately; residents within 30 days for Volteira's own data; Attorney General sample 15 days after notice above 500 residents), pause for a written law-enforcement delay, and stay marked unverified"
     }
   ]
 }

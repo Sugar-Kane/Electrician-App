@@ -61,6 +61,9 @@ Record the decision and its basis even when the answer is "no notice required" (
 
 ## 5. Clocks (verify with counsel)
 
+The incident page computes these. Civil Code 1798.82 hasn't yet been read from the official text (leginfo blocked automated access on 2026-12-04), so the periods below come from the compliance register and stay marked unverified until counsel confirms them, including the SB 446 amendments.
+
+
 | Duty | Deadline in the register | Register |
 |---|---|---|
 | Tell affected tenants (Volteira as service provider) | Immediately after discovery | CA-004-006, SEC-006-008 |
@@ -92,7 +95,9 @@ Counsel approves every notice before it is sent. Notices go out through the norm
 
 ## 8. Incident log
 
-Keep one log per incident in a private, access-limited document, not in this repository. Copy this list:
+Record each incident in the support console under **Incidents** (`/admin/incidents`). Only the platform owner can declare or change one; platform staff can read it; businesses never see it. Discovery starts the clocks. The page computes the deadlines from section 5 (`src/lib/breach-clocks.ts`, test CT-BREACH-001) and shows whichever is next on the list. Every change and note goes into an append-only timeline that nobody can edit or delete, and an incident is closed, never deleted. Put **no personal information** in the console: describe kinds of data, not the data itself. Keep evidence exports and anything containing personal information in a private, access-limited store, and record in the timeline where they are.
+
+The incident record covers:
 
 - Incident number, title, who declared it, and when
 - When and how it was discovered (this starts the clocks)
