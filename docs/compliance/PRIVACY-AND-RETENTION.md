@@ -35,9 +35,38 @@ These checks ran in transactions that were rolled back:
 
 **Not testable:** placing a hold on another business, because production has only one business. The insert policy requires `private.is_org_admin` for the hold's business.
 
-## Not built yet
+## Privacy deletion requests
 
-- Privacy deletion requests: anonymize where a retention period applies, delete where none does.
-- Tenant data export, including on cancelling a subscription.
+An owner or admin opens the customer page and uses **Customer asked to delete their information**, typing ERASE to confirm. The database function `public.privacy_erase_customer` does the work in one transaction and records the request in `privacy_requests`, including what was removed, what was kept and why.
+
+**Removed:**
+- text conversations and messages;
+- inbound conversations;
+- AI call records and transcripts;
+- notes and email;
+- access and safety notes;
+- the free-text parts of booking requests;
+- the phone number.
+
+**Kept:**
+- **The name and service address,** only when a contract, invoice or payment that must be kept refers to them. Otherwise they are replaced with "Erased customer".
+- **The phone number,** only when the customer opted out of texts, so the opt-out keeps being honored.
+- **Consent and opt-out evidence, deposit and payment records.**
+
+**How it is done:**
+- **Anonymized in place, never deleted.** Deleting the customer row would cascade away the opt-out record.
+- **Refused while a legal hold covers the customer.**
+- **Attached files and photos are counted** and the person is told to review them. They are not deleted automatically.
+
+Verified on production in a transaction that was rolled back (2026-12-04): a customer with kept invoices, a customer with no jobs, and a refusal under a legal hold.
+
+## Tenant data export
+
+Settings → Records and legal holds → **Download export** (`/api/account/export`), for owners only. Two-step sign-in is required where the MFA policy requires it.
+- **Contents:** one JSON file with customers, properties, jobs, line items, contracts, invoices, payments, refunds, prepayments, texting consent and booking requests.
+- **How it reads:** through the owner's session, so RLS applies, and every table is also filtered by the business.
+- **Limits:** each table is capped at 50,000 rows. Any table that hits the cap is listed as truncated.
+
+## Not built yet
 - Retention periods for messages, photos, leads, call recordings and security logs.
 - Retention for consent and opt-out evidence. Today it is kept with the customer.
