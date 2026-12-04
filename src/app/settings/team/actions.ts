@@ -77,12 +77,19 @@ export async function inviteTeammate(
       role,
       invited_by: authData.user?.id ?? null,
     })
-    .select("token, expires_at")
+    .select("id, expires_at")
     .maybeSingle();
 
   if (error || !invitation) {
     // RLS answers a non-manager with a policy violation rather than silence.
     return { error: "You do not have permission to invite people to this business." };
+  }
+
+  const { data: token } = await supabase.rpc("organization_invitation_token", {
+    p_invitation_id: text(invitation.id),
+  });
+  if (typeof token !== "string" || !token) {
+    return { error: "The invitation was created but its link could not be read. Try again." };
   }
 
   const { data: organization } = await supabase
@@ -91,7 +98,7 @@ export async function inviteTeammate(
     .eq("id", organizationId)
     .maybeSingle();
 
-  const link = invitationLink(await origin(), text(invitation.token));
+  const link = invitationLink(await origin(), token);
   const mail = invitationEmail({
     organizationName: text(organization?.name) || "your team",
     email,
