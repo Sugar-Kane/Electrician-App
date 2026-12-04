@@ -17,6 +17,7 @@ const SECTIONS = [
   },
   { href: "/admin/cases", label: "Cases", match: (path: string) => path.startsWith("/admin/cases") },
   { href: "/admin/recovery", label: "Operations", match: (path: string) => path.startsWith("/admin/recovery") },
+  { href: "/admin/incidents", label: "Incidents", match: (path: string) => path.startsWith("/admin/incidents") },
   {
     href: "/admin/audit",
     label: "Access & audit",

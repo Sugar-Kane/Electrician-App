@@ -14,7 +14,8 @@ Updated 2026-12-04. "Done" means the code is merged or in the open PR and its te
 | SMS opt-out (§§24–25) | Merged (#310); number-level suppression and wrong numbers in PR 4 | `messaging-rules.ts`, `twilio.ts` `sendSms`, `guard_consent_opt_out` | No hard consent requirement (owner decision: keep for counsel). See MESSAGING-COMPLIANCE.md |
 | MFA (§31) | Merged (#310) | `mfa-policy.ts` | Enforced from 2026-12-10 |
 | Classification, emergency, disaster, HIS, lien releases, translations | Not started | — | PRs 2–3, after the research session lands |
-| Breach workflow, tenant agreements, privacy requests | Not started | — | Next PR |
+| Breach incident workflow (§26) | In PR | `/admin/incidents`, `security_incidents`, `breach-clocks.ts` | Deadlines from the register; 1798.82 text not yet read, so marked unverified |
+| Tenant agreements, privacy requests | Not started | — | Next PR |
 | UX restructuring, onboarding, browser tests, final report | Not started | — | PR 6 |
 
 ## Verification of legal text
