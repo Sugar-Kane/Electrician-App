@@ -471,6 +471,14 @@ export async function updatePassword(formData: FormData) {
 
 export async function signOut() {
   const supabase = await createClient();
+  // Hand back any business this person opened before signing out invalidates the JWT.
+  try {
+    const { error } = await asFlexibleClient(supabase).rpc("admin_end_impersonation");
+    if (error) console.error("Failed to end impersonation on sign-out", error.code);
+  } catch {
+    // Sign-out must still happen if the RPC throws.
+    console.error("Failed to end impersonation on sign-out");
+  }
   await supabase.auth.signOut();
   redirect("/login");
 }
