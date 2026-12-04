@@ -23,6 +23,7 @@ import { CUSTOMER_DETAIL_COLUMNS, loadCustomerDetails } from "@/lib/customer-det
 import { getCustomerProfile } from "@/lib/customer-profile";
 import { currentContext, DEFAULT_TIME_ZONE } from "@/lib/request-context";
 import { CustomerTextConsent, type TextConsentStatus } from "@/components/customer-text-consent";
+import { CustomerPrivacyErase } from "@/components/customer-privacy-erase";
 import { asFlexibleClient } from "@/lib/supabase/flexible";
 import { createClient } from "@/lib/supabase/server";
 import { formatCents } from "@/lib/job-lines";
@@ -383,6 +384,8 @@ export default async function CustomerPage({
           />
         </div>
       </section>
+
+      {context?.role === "owner" || context?.role === "admin" ? <CustomerPrivacyErase customerId={profile.id} /> : null}
     </FieldPageShell>
   );
 }

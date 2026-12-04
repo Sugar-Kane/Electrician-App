@@ -147,3 +147,40 @@ export async function recordStopTextsRequest(_previous: StopTextsState, formData
   revalidatePath(`/customers/${customerId}`);
   return { error: "", notice: result.already ? "Texts were already off for this customer." : "Texts are off. Nothing more will be texted to them unless they text START." };
 }
+
+export type EraseState = { error: string; notice?: string };
+
+/**
+ * Erase a customer's personal information at their request (privacy deletion).
+ * The database function decides what can go and what has to be kept
+ * (privacy_erase_customer), refuses under a legal hold, and records the request.
+ * Owners and admins only; the database checks that too.
+ */
+export async function eraseCustomerInformation(_previous: EraseState, formData: FormData): Promise<EraseState> {
+  const customerId = String(formData.get("customerId") ?? "").trim();
+  if (!customerId) return { error: "That customer could not be found." };
+  if (String(formData.get("confirm") ?? "").trim().toUpperCase() !== "ERASE") return { error: "Type ERASE to confirm." };
+  const context = await currentContext();
+  if (!context || (context.role !== "owner" && context.role !== "admin")) return { error: "Only an owner or administrator can erase a customer's information." };
+  const supabase = asFlexibleClient(await createClient());
+  const { data, error } = await supabase.rpc("privacy_erase_customer", {
+    p_customer_id: customerId,
+    p_note: String(formData.get("note") ?? "").trim().slice(0, 1000) || null,
+  });
+  if (error) {
+    return { error: error.code === "42501" || error.code === "P0002" ? (error.message ?? "That couldn't be done.") : "That couldn't be done. Try again." };
+  }
+  const summary = (data ?? {}) as Record<string, unknown>;
+  const kept: string[] = [];
+  if (summary.name_and_address_kept_for_records) kept.push("their name and service address, because contracts or payment records that have to be kept refer to them");
+  if (summary.phone_kept_for_opt_out) kept.push("their phone number, only so they stay opted out of texts");
+  const files = Number(summary.files_to_review ?? 0);
+  revalidatePath(`/customers/${customerId}`);
+  return {
+    error: "",
+    notice:
+      `Erased. Messages, call transcripts, notes and contact details are gone.` +
+      (kept.length ? ` Kept: ${kept.join("; ")}.` : "") +
+      (files ? ` ${files} file${files === 1 ? "" : "s"} are still attached to this customer: review and delete them if they hold personal information.` : ""),
+  };
+}
