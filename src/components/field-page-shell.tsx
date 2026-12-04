@@ -1,4 +1,5 @@
 import { AppSidebar } from "@/components/app-sidebar";
+import { AgreementNotice } from "@/components/agreement-notice";
 import { LicenseNotice } from "@/components/license-notice";
 import { MfaNotice } from "@/components/mfa-notice";
 import { MobileAppChrome } from "@/components/mobile-app-chrome";
@@ -120,6 +121,7 @@ export function FieldPageShell({
             )}
             <MfaNotice />
             <LicenseNotice />
+            <AgreementNotice />
             {children}
           </div>
         </div>
@@ -180,6 +182,7 @@ export function FieldPageShell({
           </header>
           <MfaNotice />
             <LicenseNotice />
+            <AgreementNotice />
           {children}
         </div>
       </div>
