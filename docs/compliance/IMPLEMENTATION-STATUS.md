@@ -16,7 +16,7 @@ Updated 2026-12-04. "Done" means the code is merged or in the open PR and its te
 | Classification, emergency, disaster, HIS, lien releases, translations | Not started | — | PRs 2–3, after the research session lands |
 | Breach incident workflow (§26) | In PR | `/admin/incidents`, `security_incidents`, `breach-clocks.ts` | Deadlines from the register; 1798.82 text not yet read, so marked unverified |
 | Tenant agreements (§27) | In PR: drafts for counsel, acceptance tracking (nothing published) | `docs/legal/drafts/`, `platform_agreements`, Settings → Volteira agreements | Publishing a version needs counsel's approval and a migration |
-| Privacy deletion requests, tenant export | Not started | — | Next |
+| Privacy deletion requests, tenant export | In PR | `privacy_erase_customer`, customer page, `/api/account/export` | Files and photos are flagged for review, not deleted |
 | UX restructuring, onboarding, browser tests, final report | Not started | — | PR 6 |
 
 ## Verification of legal text

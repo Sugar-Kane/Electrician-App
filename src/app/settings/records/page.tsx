@@ -67,6 +67,21 @@ export default async function RecordsSettingsPage() {
         </p>
       </section>
 
+      {context?.role === "owner" ? (
+        <section className="mt-4 rounded-panel border border-line bg-surface p-4 sm:p-6">
+          <h2 className="text-sm font-semibold">Export your data</h2>
+          <p className="mt-1 text-sm text-ink-muted">
+            Download your customers, jobs, contracts, invoices, payments and texting consent records as one file. It holds personal information, so keep it somewhere safe.
+          </p>
+          <a
+            href="/api/account/export"
+            className="tap-target mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-control border border-line px-5 text-sm font-semibold sm:w-auto"
+          >
+            Download export
+          </a>
+        </section>
+      ) : null}
+
       <section className="mt-4 rounded-panel border border-line bg-surface p-4 sm:p-6">
         <h2 className="text-sm font-semibold">Legal holds</h2>
         <p className="mt-1 text-sm text-ink-muted">
