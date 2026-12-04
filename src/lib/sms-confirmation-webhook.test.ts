@@ -13,13 +13,18 @@ const route = ts.transpileModule(
   { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } },
 ).outputText;
 
-async function receive(body: string, consentError = false, media: Record<string, string> = {}) {
+async function receive(
+  body: string,
+  consentError = false,
+  media: Record<string, string> = {},
+  customers = [{ id: "customer", phone: "+18055550100" }],
+) {
   const writes: { table: string; operation: string; value: Record<string, unknown> }[] = [];
   const intake: Record<string, unknown>[] = [];
   const database = {
     from(table: string) {
       const result = { data: table === "messaging_settings" ? { organization_id: "org" }
-        : table === "customers" ? [{ id: "customer", phone: "+18055550100" }]
+        : table === "customers" ? customers
         : table === "conversations" ? { id: "conversation" } : null,
         error: table === "messaging_consent" && consentError ? { message: "unavailable" } : null };
       const query = {
@@ -102,9 +107,15 @@ test("a customer with no consent row who says stop in their own words is recorde
 });
 
 test("a wrong-number reply is recorded as such, so staff fix the customer's phone", async () => {
-  const { writes, intake } = await receive("Sorry, wrong number");
+  const { writes, intake } = await receive("Sorry, wrong number", false, {}, [
+    { id: "customer", phone: "+18055550100" },
+    { id: "duplicate", phone: "+18055550100" },
+  ]);
   const consent = writes.filter((w) => w.table === "messaging_consent");
-  assert.ok(consent.at(-1)?.value.opted_out_at);
+  const optOuts = consent.filter((write) => write.operation === "upsert");
+  assert.equal(optOuts.length, 1);
+  assert.equal(optOuts[0].value.customer_id, "customer");
+  assert.ok(optOuts[0].value.opted_out_at);
   assert.equal(consent.at(-1)?.value.opt_out_source, "wrong_number");
   assert.equal(intake.length, 0);
 });

@@ -23,6 +23,7 @@ export type ComplianceAction =
   | "request_payment"
   | "take_payment"
   | "send_invoice"
+  | "collect_invoice"
   | "send_text"
   | "billing_change";
 

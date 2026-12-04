@@ -1,9 +1,9 @@
 import "server-only";
 
 import { buildBusinessHours, parseBusinessHours } from "@/lib/business-hours";
-import { cleanScope, withContinuation } from "@/lib/job-scope";
-import { jobContinuationLine, saveJobScope, scopeWorkItems } from "@/lib/job-scope-server";
-import { completeDraftFields, fillTemplate, placeholdersUsed, scopePrompt, serviceAddress, STARTER_TEMPLATE, type ContractFacts } from "@/lib/contract-template";
+import { cleanScope } from "@/lib/job-scope";
+import { saveJobScope, scopeWorkItems } from "@/lib/job-scope-server";
+import { completeDraftFields, placeholdersUsed, scopePrompt } from "@/lib/contract-template";
 import { deliverInvoice } from "@/lib/invoice-delivery";
 import { sendJobEstimate } from "@/lib/estimate-server";
 import { invoiceTotals } from "@/lib/invoice-math";
@@ -34,7 +34,6 @@ import { recordActivity } from "@/lib/activity";
 import { contractSendRefusal } from "@/lib/contract-send";
 import { signingLinkMessage } from "@/lib/contract-signing";
 import { formatForDisplay, toE164 } from "@/lib/phone-format";
-import { billingParty } from "@/lib/customer-details";
 import { invoiceLabel, invoiceRef } from "@/lib/invoice-label";
 
 const str = (description: string) => ({ type: "string", description });
@@ -200,6 +199,10 @@ export const BUSINESS_MCP_TOOLS: McpTool[] = [
       properties: {
         job_number: str("The existing job number."),
         scope: str("The scope-of-work paragraph you wrote, following the rules the first call returns. Leave empty to get them."),
+        senior_buyer: { type: "boolean", description: "For residential work, confirm with the owner whether the buyer is 65 or older." },
+        subcontractors: { type: "boolean", description: "For residential work, confirm with the owner whether any subcontractor will be used." },
+        start_date: str("For residential work, the approximate start date, YYYY-MM-DD."),
+        completion_date: str("For residential work, the approximate completion date, YYYY-MM-DD."),
         confirmed,
       },
       required: ["job_number", "confirmed"],
@@ -822,71 +825,46 @@ export async function runBusinessMcpTool(input: {
           ].join("\n"),
         };
       }
-      const proposal = `Create and store a draft contract for job #${text(args.job_number)} with this scope: "${written}"`;
+      if (!Number.isInteger(jobNumber) || jobNumber <= 0) return { isError: true, text: "That job number could not be read." };
+
+      const senior = typeof args.senior_buyer === "boolean" ? (args.senior_buyer ? "yes" : "no") : "";
+      const subcontractors = typeof args.subcontractors === "boolean" ? (args.subcontractors ? "yes" : "no") : "";
+      const startDate = text(args.start_date);
+      const completionDate = text(args.completion_date);
+      const proposal = [
+        `Create a draft contract for job #${jobNumber} with this scope: “${written}”`,
+        `Buyer 65 or older: ${senior || "not supplied"}. Subcontractors: ${subcontractors || "not supplied"}.`,
+        `Approximate dates: ${startDate || "not supplied"} to ${completionDate || "not supplied"}.`,
+      ].join(" ");
       const gate = requireConfirmation(args, proposal);
       if (gate) return gate;
-      if (!Number.isFinite(jobNumber)) return { isError: true, text: "That job number could not be read." };
 
-      const { data: job } = await database
-        .from("jobs")
-        .select(
-          "id,job_number,category,customer_description,scheduled_start,diagnostic_fee_cents,customers(first_name,last_name,company_name,bill_to,address_line_1,city,state,postal_code),properties(address_line_1,city,state,postal_code),organizations(name,phone,timezone,created_by),invoices(total_cents)",
-        )
+      const { data: credential } = await database
+        .from("mcp_business_credentials")
+        .select("created_by")
+        .eq("id", session.credentialId ?? "")
         .eq("organization_id", organizationId)
-        .eq("job_number", jobNumber)
+        .is("revoked_at", null)
         .maybeSingle();
-      if (!job) return { isError: true, text: `Job #${jobNumber} was not found.` };
-      const row = job as Record<string, unknown>;
-      const customer = record(row.customers);
-      const property = record(row.properties);
-      const organization = record(row.organizations);
-      const invoices = Array.isArray(row.invoices) ? (row.invoices as Record<string, unknown>[]) : [];
-      const { data: template } = await database
-        .from("contract_templates")
-        .select("body")
-        .eq("organization_id", organizationId)
-        .maybeSingle();
-      const body = text(template?.body).trim() || STARTER_TEMPLATE;
-      const timeZone = text(organization.timezone) || "America/Los_Angeles";
-      const formatDate = (iso: string) => iso
-        ? new Intl.DateTimeFormat("en-US", { timeZone, month: "short", day: "numeric", year: "numeric" }).format(new Date(iso))
-        : "";
-      const totalCents = invoices.reduce((sum, invoice) => sum + Number(invoice.total_cents ?? 0), 0);
-      // A follow-up says which job it continues, in front of its scope.
-      const scope = withContinuation(
-        written,
-        await jobContinuationLine(asFlexibleClient(database), { organizationId, jobId: text(row.id), timeZone }),
-      );
-      const facts: Partial<ContractFacts> = {
-        business_name: text(organization.name),
-        business_phone: text(organization.phone),
-        customer_name: billingParty(customer, null).name,
-        service_address: serviceAddress(property, customer),
-        job_number: String(row.job_number ?? jobNumber),
-        job_date: formatDate(text(row.scheduled_start)),
-        work_type: text(row.category).replace(/_/g, " "),
-        total: totalCents > 0 ? formatMoney(totalCents / 100) : "",
-        deposit: Number(row.diagnostic_fee_cents ?? 0) > 0 ? formatMoney(Number(row.diagnostic_fee_cents) / 100) : "",
-        scope: scope ?? "",
-        today: formatDate(new Date().toISOString()),
-      };
-      const filled = fillTemplate(body, facts);
-      const { data: created, error } = await database
-        .from("contracts")
-        .insert({ organization_id: organizationId, job_id: text(row.id), body: filled.body, scope, unfilled: filled.unfilled, status: "draft" })
-        .select("id")
-        .maybeSingle();
-      if (error || !created) return { isError: true, text: "The contract could not be saved." };
+      const userId = text(credential?.created_by);
+      if (!userId) return { isError: true, text: "Reconnect ChatGPT in Volteira before drafting a contract." };
 
-      let pdfNote = "PDF was not rendered.";
-      const uploadedBy = text(organization.created_by);
-      if (uploadedBy) {
-        const { generateContractPdf } = await import("@/lib/pdf/contract-data");
-        const document = await generateContractPdf({ database, organizationId, contractId: text(created.id), timeZone, uploadedBy });
-        pdfNote = document.error ? `PDF needs to be rebuilt: ${document.error}` : "PDF ready.";
-      }
-      const blanks = filled.unfilled.length ? ` ${filled.unfilled.length} template field(s) still need review.` : "";
-      return { text: `Draft contract created for job #${jobNumber}.${blanks} ${pdfNote} It has not been sent for signature.` };
+      const formData = new FormData();
+      formData.set("seniorBuyer", senior);
+      formData.set("subcontractors", subcontractors);
+      formData.set("startDate", startDate);
+      formData.set("completionDate", completionDate);
+      const { draftAgreement } = await import("@/lib/contract-draft-server");
+      const result = await draftAgreement({
+        supabase: asFlexibleClient(database),
+        organizationId,
+        userId,
+        jobNumber: String(jobNumber),
+        formData,
+        scope: written,
+      });
+      if (result.error) return { isError: true, text: result.error };
+      return { text: `Job #${jobNumber}: ${result.notice || "Draft saved."} It has not been sent for signature.` };
     }
 
     case "complete_contract_details": {

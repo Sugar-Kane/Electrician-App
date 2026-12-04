@@ -122,6 +122,18 @@ export async function startInvoiceCheckout(input: { token: string; origin: strin
   const invoice = await invoiceForPayment(input.token, database);
   if (!invoice) return { error: "unavailable" };
   if (!invoice.check.ok) return { error: invoice.check.reason === "processing" ? "processing" : "not_payable" };
+  const db = asFlexibleClient(database);
+  const { jobCancellationHold } = await import("@/lib/contract-cancellation-server");
+  const cancellationHold = invoice.jobId ? await jobCancellationHold(db, invoice.organizationId, invoice.jobId) : null;
+  const { invoiceSendCheck } = await import("@/lib/payment-plan-server");
+  const earned = await invoiceSendCheck(db, { organizationId: invoice.organizationId, invoiceId: invoice.id });
+  const { checkCompliance } = await import("@/lib/compliance/facts-server");
+  const decision = await checkCompliance("collect_invoice", invoice.organizationId, {
+    invoiceId: invoice.id,
+    cancellationHold: cancellationHold ?? undefined,
+    preWorkRefusal: earned.ok ? undefined : earned.error,
+  });
+  if (!decision.allowed) return { error: "not_payable" };
   const amountCents = invoice.check.amountCents;
   const stripeAccount = invoice.stripeAccount;
   if (!stripeAccount) return { error: "not_payable" };

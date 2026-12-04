@@ -158,7 +158,7 @@ export async function POST(request: Request) {
       opt_out_source: wrongNumber ? "wrong_number" : "inbound_text",
       opt_out_proof: `${wrongNumber ? "Wrong number. " : ""}Customer texted: "${body.slice(0, 160)}"`,
     };
-    const ids = [...new Set([customerId, ...matching.map((row) => String(row.id))])];
+    const ids = wrongNumber ? [customerId] : [...new Set([customerId, ...matching.map((row) => String(row.id))])];
     for (const id of ids) {
       const updated = await database
         .from("messaging_consent")

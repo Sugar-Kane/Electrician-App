@@ -296,7 +296,7 @@ export async function invoiceSendCheck(
   const jobId = text(invoice?.job_id);
   if (!invoice || !jobId) return { ok: true };
   const [{ data: jobRow, error: jobError }, { data: contractRow, error: contractError }, { data: otherRows, error: otherError }] = await Promise.all([
-    database.from("jobs").select("status").eq("organization_id", input.organizationId).eq("id", jobId).maybeSingle(),
+    database.from("jobs").select("status, customers(customer_type)").eq("organization_id", input.organizationId).eq("id", jobId).maybeSingle(),
     database
       .from("contracts")
       .select("total_cents")
@@ -322,7 +322,11 @@ export async function invoiceSendCheck(
   } catch {
     return { ok: false, error: "What has been paid on this job could not be read. Nothing was sent." };
   }
-  if (!contractRow && plan.items.length === 0) return { ok: true };
+  if (!contractRow && plan.items.length === 0) {
+    const customer = (jobRow as Row | null)?.customers as Row | null;
+    if (customer?.customer_type === "commercial") return { ok: true };
+    return { ok: false, error: "For unfinished residential work, sign the contract or set up the payment plan before requesting payment." };
+  }
   const signedTotal = num((contractRow as Row | null)?.total_cents);
   const refusal = preWorkRefusal({
     contractTotalCents: signedTotal > 0 ? signedTotal : plan.totalCents,

@@ -6,8 +6,10 @@
  * which lines are set as headings — the copy somebody reads on their phone is
  * the document the business files, at a size a phone can show.
  *
- * Import-free, so it can be tested without a renderer.
+ * Shared by the screen and PDF without a renderer dependency.
  */
+
+import { PROJECT_DESCRIPTION_HEADING } from "./ca-home-improvement.ts";
 
 export type ContractBlock = { text: string; heading: boolean };
 
@@ -20,6 +22,7 @@ export type ContractBlock = { text: string; heading: boolean };
  */
 export function looksLikeHeading(line: string): boolean {
   const trimmed = line.trim();
+  if (trimmed === PROJECT_DESCRIPTION_HEADING) return true;
   if (trimmed.length === 0 || trimmed.length > 60) return false;
   if (/[.,;]$/.test(trimmed)) return false;
   return trimmed === trimmed.toUpperCase() || /^[A-Z][^.!?]*:$/.test(trimmed);
