@@ -339,6 +339,13 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
         keywords: ["agreement", "signature", "terms", "warranty"],
       },
       {
+        label: "Volteira agreements",
+        href: "/settings/agreements",
+        icon: "FileText",
+        description: "Your terms with Volteira and what you've accepted",
+        keywords: ["terms", "terms of service", "privacy", "dpa", "subprocessors", "agreement"],
+      },
+      {
         label: "Records and legal holds",
         href: "/settings/records",
         icon: "FileText",
