@@ -66,9 +66,9 @@ export async function deliverInvoice(input: {
   // done allows (B&P 7159.5): every sender (the screen, the assistant,
   // ChatGPT) comes through here. A preview or a paid copy asks for nothing.
   if (!preview && !paidCopy) {
-    // A license recorded as lapsed: billing waits for the owner's acknowledgement (CSLB-001-002).
-    const { licenseRefusal } = await import("@/lib/license-status-server");
-    const licenseHold = await licenseRefusal(input.organizationId);
+    // The compliance engine: a lapsed license bills only work done while licensed (CA-LICENSE-ACTIVE).
+    const { checkCompliance } = await import("@/lib/compliance/facts-server");
+    const licenseHold = (await checkCompliance("send_invoice", input.organizationId, { invoiceId: input.invoiceId })).refusal;
     if (licenseHold) {
       const at = new Date().toISOString();
       const asked = [...new Set(input.channels.filter((channel): channel is DeliveryChannel => channel === "sms" || channel === "email"))];

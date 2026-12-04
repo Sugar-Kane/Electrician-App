@@ -1,34 +1,36 @@
 import "server-only";
 
-import { licenseBillingRefusal, licenseWarning, type LicenseWarning } from "@/lib/license-status";
+import { licenseEngineFacts, licenseWarning, type LicenseWarning } from "@/lib/license-status";
 import { localDate } from "@/lib/ca-home-improvement";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { asFlexibleClient } from "@/lib/supabase/flexible";
+import type { ComplianceFacts } from "@/lib/compliance/rules";
 
-/** The business's license warning, read fresh (license-status.ts). */
-export async function businessLicenseWarning(organizationId: string): Promise<LicenseWarning> {
+async function readLicense(organizationId: string) {
   const { data } = await asFlexibleClient(getSupabaseAdmin())
     .from("organizations")
-    .select("license_number, license_status, license_expires_on, license_verified_on, license_acknowledged_at, timezone")
+    .select("license_number, license_status, license_expires_on, license_verified_on, timezone")
     .eq("id", organizationId)
     .maybeSingle();
   const row = (data ?? {}) as Record<string, unknown>;
   const text = (value: unknown) => (typeof value === "string" ? value : "");
-  const now = new Date();
-  return licenseWarning(
-    {
-      number: text(row.license_number),
-      status: text(row.license_status) || null,
-      expiresOn: text(row.license_expires_on) || null,
-      verifiedOn: text(row.license_verified_on) || null,
-      acknowledgedAt: text(row.license_acknowledged_at) || null,
-    },
-    localDate(now, text(row.timezone) || "America/Los_Angeles"),
-    now,
-  );
+  const timezone = text(row.timezone) || "America/Los_Angeles";
+  const license = {
+    number: text(row.license_number),
+    status: text(row.license_status) || null,
+    expiresOn: text(row.license_expires_on) || null,
+    verifiedOn: text(row.license_verified_on) || null,
+  };
+  return { license, timezone, warning: licenseWarning(license, localDate(new Date(), timezone)) };
 }
 
-/** Why an invoice or pay link may not go out now because of the license, or "". */
-export async function licenseRefusal(organizationId: string): Promise<string> {
-  return licenseBillingRefusal(await businessLicenseWarning(organizationId));
+/** The business's license warning, read fresh (license-status.ts). */
+export async function businessLicenseWarning(organizationId: string): Promise<LicenseWarning> {
+  return (await readLicense(organizationId)).warning;
+}
+
+/** The license as the compliance engine reads it, plus the business's time zone. */
+export async function licenseFacts(organizationId: string): Promise<{ license: NonNullable<ComplianceFacts["license"]>; timezone: string }> {
+  const { license, warning, timezone } = await readLicense(organizationId);
+  return { license: licenseEngineFacts(warning, license), timezone };
 }

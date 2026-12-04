@@ -118,13 +118,11 @@ export async function advanceJob(
   if (requested === "working") {
     const { jobCancellationHold } = await import("@/lib/contract-cancellation-server");
     const hold = await jobCancellationHold(asFlexibleClient(await createClient()), job.organizationId, job.id);
-    if (hold) {
-      return {
-        error: hold.startsWith("The customer cancelled")
-          ? "The customer cancelled this contract, so the work can't start. Refund what they paid."
-          : "The customer can still cancel this contract. Start the work once their right to cancel ends.",
-      };
-    }
+    const cancellationHold = !hold
+      ? undefined
+      : hold.startsWith("The customer cancelled")
+        ? "The customer cancelled this contract, so the work can't start. Refund what they paid."
+        : "The customer can still cancel this contract. Start the work once their right to cancel ends.";
 
     // A home improvement contract is signed by both parties before work
     // starts (CSLB-003-001). Warned and recorded, not blocked.
@@ -147,11 +145,17 @@ export async function advanceJob(
         ? { contractType: str(latest.contract_type) || null, status: str(latest.status), signedAt: str(latest.signed_at) || null, contractorSignedAt: str(latest.contractor_signed_at) || null }
         : null,
     });
-    if (needsAck && text(formData, "startWithoutContract") !== "on") {
-      return {
-        error: "This job has no contract signed by you and the customer. California requires a signed home improvement contract before work starts.",
-        needsContractAck: true,
-      };
+    // One decision from the compliance engine: the cancellation period and a
+    // lapsed license block; an unsigned contract asks for an acknowledgement.
+    const { checkCompliance } = await import("@/lib/compliance/facts-server");
+    const decision = await checkCompliance("start_work", job.organizationId, {
+      cancellationHold,
+      homeImprovementUnsigned: needsAck,
+      acknowledged: text(formData, "startWithoutContract") === "on" ? ["CA-HIC-SIGN-BEFORE-WORK"] : [],
+    });
+    if (!decision.allowed) {
+      const asksAck = decision.primary?.ruleId === "CA-HIC-SIGN-BEFORE-WORK";
+      return { error: asksAck ? (decision.primary?.message ?? "") : decision.refusal, ...(asksAck ? { needsContractAck: true } : {}) };
     }
     if (needsAck) {
       const { recordActivity } = await import("@/lib/activity");

@@ -15,8 +15,9 @@ export type LicenseDetails = { status: string; expiresOn: string; verifiedOn: st
 
 /**
  * The license as CSLB's lookup shows it (compliance CSLB-001-002). The owner
- * checks it there and enters what it says; when it is recorded as lapsed,
- * invoices and pay links wait for an acknowledgement here.
+ * checks it there and enters what it says. While it is recorded as lapsed, new
+ * contracts, new work and pay links wait; invoices for work done while
+ * licensed still go (compliance rule CA-LICENSE-ACTIVE). There is no override.
  */
 export function LicenseStatusCard({ details, warning, canManage }: { details: LicenseDetails; warning: LicenseWarning; canManage: boolean }) {
   const [state, action, pending] = useActionState(saveLicenseStatus, initial);
@@ -32,9 +33,9 @@ export function LicenseStatusCard({ details, warning, canManage }: { details: Li
       </p>
       {warning.level !== "none" ? (
         <div className="mt-3">
-          <Banner tone={warning.level === "lapsed" && !warning.acknowledged ? "critical" : "caution"}>
+          <Banner tone={warning.level === "lapsed" ? "critical" : "caution"}>
             {warning.message}
-            {warning.level === "lapsed" && !warning.acknowledged ? " Invoices and pay links wait until you update it or acknowledge it below." : ""}
+            {warning.level === "lapsed" ? " New contracts, new work and pay links wait until it is active again." : ""}
           </Banner>
         </div>
       ) : null}
@@ -69,16 +70,6 @@ export function LicenseStatusCard({ details, warning, canManage }: { details: Li
             <button type="submit" name="intent" value="save" className="tap-target inline-flex min-h-12 items-center justify-center rounded-control border border-line px-5 text-sm font-semibold">
               Save
             </button>
-            {warning.level === "lapsed" && !warning.acknowledged ? (
-              <button
-                type="submit"
-                name="intent"
-                value="acknowledge"
-                className="tap-target inline-flex min-h-12 items-center justify-center rounded-control border border-critical px-5 text-sm font-semibold text-critical"
-              >
-                I understand, keep billing for 7 days
-              </button>
-            ) : null}
           </div>
         </fieldset>
       </form>
