@@ -29,16 +29,30 @@ export async function checkCompliance(
   return { ...evaluation, refusal: refusalText(evaluation) };
 }
 
-/** The day the invoice's job was finished, in the business's time zone, or null while unfinished. */
+/**
+ * The day the invoice's job was finished, in the business's time zone, or null
+ * while unfinished. Completion is recorded on job_technician_progress (the
+ * latest finish when more than one technician closed it out).
+ */
 async function invoiceWorkPerformedOn(organizationId: string, invoiceId: string, timezone: string): Promise<string | null> {
-  const { data } = await asFlexibleClient(getSupabaseAdmin())
+  const database = asFlexibleClient(getSupabaseAdmin());
+  const { data: invoice } = await database
     .from("invoices")
-    .select("jobs ( completed_at )")
+    .select("job_id")
     .eq("id", invoiceId)
     .eq("organization_id", organizationId)
     .maybeSingle();
-  const row = (data ?? null) as Record<string, unknown> | null;
-  const job = (Array.isArray(row?.jobs) ? row?.jobs[0] : row?.jobs) as { completed_at?: unknown } | null;
-  const completedAt = typeof job?.completed_at === "string" ? job.completed_at : "";
+  const jobId = typeof (invoice as Record<string, unknown> | null)?.job_id === "string" ? String((invoice as Record<string, unknown>).job_id) : "";
+  if (!jobId) return null;
+  const { data: progress } = await database
+    .from("job_technician_progress")
+    .select("completed_at")
+    .eq("organization_id", organizationId)
+    .eq("job_id", jobId)
+    .not("completed_at", "is", null)
+    .order("completed_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const completedAt = typeof (progress as Record<string, unknown> | null)?.completed_at === "string" ? String((progress as Record<string, unknown>).completed_at) : "";
   return completedAt ? localDate(new Date(completedAt), timezone) : null;
 }
