@@ -10,6 +10,7 @@ import type { ComplianceAction, Decision, RuleMeta } from "./types.ts";
 
 /** What the engine is told about the action, loaded once by the server (facts-server.ts). */
 export type ComplianceFacts = {
+  licenseUnavailable?: boolean;
   /** The business's license as recorded (license-status.ts). */
   license?: {
     level: "none" | "stale" | "lapsed";
@@ -54,6 +55,12 @@ export const RULES: readonly Rule[] = [
     actions: ["draft_contract", "send_contract", "start_work", "request_payment", "send_invoice", "collect_invoice", "take_payment"],
     tests: ["CT-LICENSE-001", "CT-ENGINE-001"],
     check(action, facts) {
+      if (facts.licenseUnavailable && action !== "take_payment") {
+        return {
+          outcome: "REQUIRE_REVIEW", ruleId: "CA-LICENSE-ACTIVE",
+          message: "The contractor license could not be checked.", nextAction: "Try again before continuing.",
+        };
+      }
       const license = facts.license;
       if (!license || license.level === "none") return null;
       if (license.level === "stale") {

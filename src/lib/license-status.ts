@@ -45,7 +45,7 @@ function daysBetween(fromIsoDate: string, today: string): number {
 export function licenseWarning(license: LicenseFacts, today: string): LicenseWarning {
   const status = (license.status ?? "").toLowerCase();
   const expired = Boolean(license.expiresOn) && license.expiresOn! < today;
-  if (license.number.trim() && ((status && status !== "active") || expired)) {
+  if ((status && status !== "active") || expired) {
     return {
       level: "lapsed",
       message: expired

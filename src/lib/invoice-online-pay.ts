@@ -242,6 +242,10 @@ export async function startInvoiceCheckout(input: { token: string; origin: strin
     await stripe.checkout.sessions.expire(session.id, undefined, onAccount).catch(() => undefined);
     return { error: "unavailable" };
   }
+  if (invoice.jobId && await jobCancellationHold(db, invoice.organizationId, invoice.jobId)) {
+    await stripe.checkout.sessions.expire(session.id, undefined, onAccount).catch(() => undefined);
+    return { error: "not_payable" };
+  }
   return { url: session.url };
 }
 

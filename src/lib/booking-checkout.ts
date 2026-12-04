@@ -2,6 +2,7 @@ import "server-only";
 
 import type Stripe from "stripe";
 
+import { checkCompliance } from "@/lib/compliance/facts-server";
 import { attachCheckoutToBooking } from "@/lib/public-booking";
 import { getStripe } from "@/lib/stripe";
 import { readyPaymentAccount, volteiraFeeCents } from "@/lib/stripe-connect";
@@ -93,6 +94,8 @@ export async function startBookingCheckout(input: {
   if (!stripe) return { error: "Payments are not configured." };
   if (!input.origin) return { error: "This deployment has no public address." };
   if (!input.feeCents || input.feeCents <= 0) return { error: "There is nothing to pay." };
+  const decision = await checkCompliance("request_payment", input.organizationId);
+  if (!decision.allowed) return { error: decision.refusal };
   // The deposit is the business's money, charged on its own Stripe account.
   const account = await readyPaymentAccount(input.organizationId);
   if (!account) return { error: "This business has not set up payments yet." };

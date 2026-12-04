@@ -2,8 +2,8 @@ import "server-only";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-import { readNumberOptOuts, readSmsConsent } from "@/lib/manual-sms-consent";
-import { numberRefusal, phoneMatches, textRefusal } from "@/lib/messaging-rules";
+import { readSmsNumberSuppression, readSmsConsent } from "@/lib/manual-sms-consent";
+import { phoneMatches, textRefusal } from "@/lib/messaging-rules";
 import { evaluate } from "@/lib/compliance/engine";
 import { toE164 } from "@/lib/phone-format";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
@@ -269,14 +269,14 @@ export async function sendSms(input: {
     return { ok: false, errorCode: "consent_unavailable", errorDetail: "Select a customer before sending a text." };
   }
   const database = asFlexibleClient(getSupabaseAdmin());
-  const [consent, numberOptOuts] = await Promise.all([
+  const [consent, numberStopped] = await Promise.all([
     readSmsConsent(database, input.organizationId, input.customerId),
-    readNumberOptOuts(database, input.organizationId),
+    readSmsNumberSuppression(database, input.organizationId, input.to),
   ]);
-  if (consent === "unknown" || numberOptOuts === "unknown") {
+  if (consent === "unknown" || numberStopped === "unknown") {
     return { ok: false, errorCode: "consent_unavailable", errorDetail: "Text preferences could not be checked. Try again before sending." };
   }
-  const refusal = textRefusal(consent) ?? numberRefusal(numberOptOuts, input.to);
+  const refusal = textRefusal(consent) ?? (numberStopped ? "This number opted out of texts from your business." : null);
   const decision = evaluate("send_text", { textRefusal: refusal ?? undefined });
   if (!decision.allowed) return { ok: false, errorCode: STOPPED_ERROR, errorDetail: decision.primary?.message ?? "" };
   return postSms(input);
@@ -309,6 +309,9 @@ export async function sendOwnerSms(input: {
       errorDetail: "That is not this business's alert number, so the owner alert was not sent.",
     };
   }
+  const stopped = await readSmsNumberSuppression(asFlexibleClient(getSupabaseAdmin()), input.organizationId, input.to);
+  if (stopped === "unknown") return { ok: false, errorCode: "consent_unavailable", errorDetail: "Text preferences could not be checked." };
+  if (stopped) return { ok: false, errorCode: STOPPED_ERROR, errorDetail: "This number opted out of texts from your business." };
   return postSms(input);
 }
 

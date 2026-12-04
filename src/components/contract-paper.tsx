@@ -69,7 +69,7 @@ function FormBlank({ value, caption }: { value: string; caption: string }) {
   return (
     <div className="mt-3">
       <p className="min-h-[22px] break-words border-b border-[#0f172a]">{value}</p>
-      <p className="text-[12px] text-[#64748b]">{caption}</p>
+      <p className="text-[15px] text-[#64748b]">{caption}</p>
     </div>
   );
 }
@@ -82,7 +82,7 @@ function CancellationForms({ data }: { data: ContractDocumentData }) {
   return (
     <>
       {[1, 2].map((copy) => (
-        <section key={copy} aria-label={`Notice of Cancellation, copy ${copy} of 2`} className="mt-[45px] border-t-2 border-dashed border-[#64748b] pt-6">
+        <section key={copy} aria-label={`Notice of Cancellation, copy ${copy} of 2`} className="mt-[45px] border-t-2 border-dashed border-[#64748b] pt-6 print:break-before-page">
           <p className="text-[12px] text-[#64748b]">
             Copy {copy} of 2 · Job #{data.job.number} · {data.business.name}
           </p>
@@ -227,7 +227,7 @@ export function ContractPaper({ data }: { data: ContractDocumentData }) {
   const cityLine = [business.city, business.state].filter(Boolean).join(", ");
   const contractor = data.contractorSignature;
   const section = signatureSection({
-    ownSignatures: bodyProvidesSignatures(data.body),
+    ownSignatures: !data.notices?.cancellationForm && bodyProvidesSignatures(data.body),
     businessName: business.name,
     customer: data.signature,
     contractor,
@@ -326,39 +326,41 @@ export function ContractPaper({ data }: { data: ContractDocumentData }) {
       </div>
 
       <Notices sections={noticesAt(data.notices, "terms")} />
-      {/* Immediately above the owner's signature (B&P 7159(e)(6)(C)(ii)). */}
-      <Notices sections={noticesAt(data.notices, "cancel")} />
+      <div className="print:break-inside-avoid">
+        {/* Immediately above the owner's signature (B&P 7159(e)(6)(C)(ii)). */}
+        <Notices sections={noticesAt(data.notices, "cancel")} />
 
-      {/* The PDF's block, decided by the same rule in contract-layout.ts: the
-          record of who signed and when, the business first. */}
-      {section.show ? (
-        <section className="mt-[45px]">
-          <p className={SECTION_HEADING}>{section.heading}</p>
-          {section.lines.map((line, index) => (
-            <p
-              key={`signed-${index}`}
-              className={`text-[#64748b] ${index === section.lines.length - 1 ? "mb-[9px]" : "mb-[3px]"}`}
-            >
-              {line}
-            </p>
-          ))}
-          {/* Filled a column at a time, so a screen reader reads the
-              customer's cells, then the contractor's. 48% on a phone, where
-              the PDF's 46% would wrap "Contractor signature". */}
-          <div className="mt-[9px] grid grid-flow-col grid-cols-[48%_48%] grid-rows-[repeat(6,auto)] justify-between sm:grid-cols-[46%_46%]">
-            <SignatureCells role="Customer signature" name={data.customer.name} signed={data.signature} />
-            <SignatureCells
-              role="Contractor signature"
-              name={business.name}
-              signed={contractor}
-              printedName={contractor?.title ? `${contractor.name}, ${contractor.title}` : undefined}
-            />
-          </div>
-          {data.signature ? (
-            <p className="mt-[15px] text-[10.5px] text-[#64748b]">Document fingerprint {data.signature.fingerprint}</p>
-          ) : null}
-        </section>
-      ) : null}
+        {/* The PDF's block, decided by the same rule in contract-layout.ts: the
+            record of who signed and when, the business first. */}
+        {section.show ? (
+          <section className="mt-[45px]">
+            <p className={SECTION_HEADING}>{section.heading}</p>
+            {section.lines.map((line, index) => (
+              <p
+                key={`signed-${index}`}
+                className={`text-[#64748b] ${index === section.lines.length - 1 ? "mb-[9px]" : "mb-[3px]"}`}
+              >
+                {line}
+              </p>
+            ))}
+            {/* Filled a column at a time, so a screen reader reads the
+                customer's cells, then the contractor's. 48% on a phone, where
+                the PDF's 46% would wrap "Contractor signature". */}
+            <div className="mt-[9px] grid grid-flow-col grid-cols-[48%_48%] grid-rows-[repeat(6,auto)] justify-between sm:grid-cols-[46%_46%]">
+              <SignatureCells role="Customer signature" name={data.customer.name} signed={data.signature} />
+              <SignatureCells
+                role="Contractor signature"
+                name={business.name}
+                signed={contractor}
+                printedName={contractor?.title ? `${contractor.name}, ${contractor.title}` : undefined}
+              />
+            </div>
+            {data.signature ? (
+              <p className="mt-[15px] text-[10.5px] text-[#64748b]">Document fingerprint {data.signature.fingerprint}</p>
+            ) : null}
+          </section>
+        ) : null}
+      </div>
 
       <footer className="mt-[39px] whitespace-pre-wrap break-words border-t border-[#cbd5e1] pt-3 text-[12px] leading-[1.4] text-[#64748b]">
         {[business.name, business.phone, business.licenseNumber ? licenseText(business.licenseNumber) : ""]

@@ -75,10 +75,16 @@ export async function deliverInvoice(input: {
       return (asked.length ? asked : (["sms"] as DeliveryChannel[])).map((channel) => ({ channel, to: "", ok: false, detail: licenseHold, at }));
     }
     const allowed = await invoiceSendCheck(asFlexibleClient(database), { organizationId: input.organizationId, invoiceId: input.invoiceId });
-    if (!allowed.ok) {
+    const reserved = allowed.ok
+      ? await asFlexibleClient(database).from("invoices")
+          .update({ collection_requested_at: new Date().toISOString() })
+          .eq("organization_id", input.organizationId).eq("id", input.invoiceId)
+          .select("id").maybeSingle()
+      : null;
+    if (!allowed.ok || reserved?.error || !reserved?.data) {
       const at = new Date().toISOString();
       const asked = [...new Set(input.channels.filter((channel): channel is DeliveryChannel => channel === "sms" || channel === "email"))];
-      return (asked.length ? asked : (["sms"] as DeliveryChannel[])).map((channel) => ({ channel, to: "", ok: false, detail: allowed.error, at }));
+      return (asked.length ? asked : (["sms"] as DeliveryChannel[])).map((channel) => ({ channel, to: "", ok: false, detail: allowed.ok ? "Payment could not be reserved against the signed agreement. Review the job before sending." : allowed.error, at }));
     }
   }
 

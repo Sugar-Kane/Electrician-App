@@ -88,6 +88,7 @@ async function loadJob(jobNumber: string) {
     organizationId,
     id: str(row.id),
     status: str(row.status),
+    userId,
     technicianId: str(mine?.id) || str(row.technician_id) || null,
   };
 }
@@ -158,14 +159,17 @@ export async function advanceJob(
       return { error: asksAck ? (decision.primary?.message ?? "") : decision.refusal, ...(asksAck ? { needsContractAck: true } : {}) };
     }
     if (needsAck) {
-      const { recordActivity } = await import("@/lib/activity");
-      await recordActivity(job.supabase, {
-        organizationId: job.organizationId,
-        eventType: "job.started_without_contract",
-        label: "Work started without a contract signed by both parties (acknowledged)",
-        jobId: job.id,
+      const { error: acknowledgementError } = await job.supabase.from("activity_events").insert({
+        organization_id: job.organizationId,
+        actor_user_id: job.userId,
+        event_type: "job.start_acknowledged",
+        label: "Team member acknowledged starting work without a contract signed by both parties",
+        entity_type: "job",
+        entity_id: job.id,
+        job_id: job.id,
         metadata: { latest_contract_status: latest ? str(latest.status) : "none" },
-      }).catch(() => undefined);
+      });
+      if (acknowledgementError) return { error: "Could not save your acknowledgement. Work was not started." };
     }
   }
 

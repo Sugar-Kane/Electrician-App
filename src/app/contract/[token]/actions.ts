@@ -261,7 +261,7 @@ export async function declineChangeOrder(token: string, _previous: DeclineState,
   return { error: "", declined: true };
 }
 
-export type CancelState = { error: string; cancelled?: boolean };
+export type CancelState = { error: string; cancelled?: boolean; submittedForReview?: boolean };
 
 /**
  * The customer cancelling a home improvement contract from their link, within
@@ -277,19 +277,27 @@ export async function cancelContract(token: string, _previous: CancelState, form
   if (!contract) return { error: "We could not find that contract." };
   const note = String(form.get("note") ?? "").trim().slice(0, 1000);
 
-  const { data: cancelledId } = await createPublicClient().rpc("cancel_contract_by_customer", { p_token: token, p_note: note });
-  if (typeof cancelledId !== "string" || !cancelledId) {
-    return { error: "This contract can no longer be cancelled here. Its cancellation period may have ended. Call the business to talk it through." };
+  const { data, error } = await createPublicClient().rpc("submit_customer_contract_cancellation", { p_token: token, p_note: note });
+  const result = data as { contract_id?: string; disposition?: string; submission_id?: string } | null;
+  if (error || result?.contract_id !== contract.contract_id) {
+    return { error: "This cancellation request could not be saved. Try again or contact the business." };
   }
 
-  after(async () => {
-    try {
+  if (result.disposition === "review") {
+    after(async () => {
+      const { notifyLateCancellation } = await import("@/lib/contract-cancellation-server");
+      await notifyLateCancellation({ organizationId: contract.organization_id, submissionId: result.submission_id ?? "" });
+    });
+    return { error: "", submittedForReview: true };
+  }
+
+  if (result.disposition !== "accepted") return { error: "This cancellation request could not be confirmed." };
+  if (result.submission_id) {
+    after(async () => {
       const { notifyContractCancelled } = await import("@/lib/contract-cancellation-server");
-      await notifyContractCancelled({ organizationId: contract.organization_id, contractId: cancelledId });
-    } catch (error) {
-      console.error("contract cancellation notice failed", { cancelledId, error });
-    }
-  });
+      await notifyContractCancelled({ organizationId: contract.organization_id, contractId: contract.contract_id });
+    });
+  }
 
   revalidatePath(`/contract/${token}`);
   return { error: "", cancelled: true };

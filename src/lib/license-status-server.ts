@@ -7,7 +7,7 @@ import { asFlexibleClient } from "@/lib/supabase/flexible";
 import type { ComplianceFacts } from "@/lib/compliance/rules";
 
 async function readLicense(organizationId: string) {
-  const { data } = await asFlexibleClient(getSupabaseAdmin())
+  const { data, error } = await asFlexibleClient(getSupabaseAdmin())
     .from("organizations")
     .select("license_number, license_status, license_expires_on, license_verified_on, timezone")
     .eq("id", organizationId)
@@ -21,7 +21,7 @@ async function readLicense(organizationId: string) {
     expiresOn: text(row.license_expires_on) || null,
     verifiedOn: text(row.license_verified_on) || null,
   };
-  return { license, timezone, warning: licenseWarning(license, localDate(new Date(), timezone)) };
+  return { license, timezone, available: !error && Boolean(data), warning: licenseWarning(license, localDate(new Date(), timezone)) };
 }
 
 /** The business's license warning, read fresh (license-status.ts). */
@@ -30,7 +30,7 @@ export async function businessLicenseWarning(organizationId: string): Promise<Li
 }
 
 /** The license as the compliance engine reads it, plus the business's time zone. */
-export async function licenseFacts(organizationId: string): Promise<{ license: NonNullable<ComplianceFacts["license"]>; timezone: string }> {
-  const { license, warning, timezone } = await readLicense(organizationId);
-  return { license: licenseEngineFacts(warning, license), timezone };
+export async function licenseFacts(organizationId: string): Promise<{ license: NonNullable<ComplianceFacts["license"]>; timezone: string; available: boolean }> {
+  const { license, warning, timezone, available } = await readLicense(organizationId);
+  return { license: licenseEngineFacts(warning, license), timezone, available };
 }

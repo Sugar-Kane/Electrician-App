@@ -31,6 +31,10 @@ export async function notifyContractCancelled(input: { organizationId: string; c
     .maybeSingle();
   const row = (data ?? null) as Record<string, unknown> | null;
   if (!row?.cancelled_at) return;
+  if (typeof row.job_id === "string") {
+    await expireCancelledJobCheckouts(input.organizationId, row.job_id)
+      .catch((error: unknown) => console.error("Could not list cancelled job checkouts", error));
+  }
 
   const job = (row.jobs ?? null) as Record<string, unknown> | null;
   const organization = (row.organizations ?? null) as Record<string, unknown> | null;
@@ -71,6 +75,60 @@ export async function notifyContractCancelled(input: { organizationId: string; c
     idempotencyKey: `contract-cancelled:${input.contractId}`,
   });
   if (!result.ok) console.error("contract cancellation email not sent", { contractId: input.contractId, error: result.errorCode });
+}
+
+/** Tell the business a late request is on file for review. Its original timestamp is preserved. */
+export async function notifyLateCancellation(input: { organizationId: string; submissionId: string }): Promise<void> {
+  if (!input.submissionId) return;
+  const database = asFlexibleClient(getSupabaseAdmin());
+  const { data: submission } = await database.from("contract_cancellation_submissions")
+    .select("job_id, contract_id, jobs(job_number), organizations(owner_notification_email)")
+    .eq("id", input.submissionId).eq("organization_id", input.organizationId).eq("disposition", "review")
+    .maybeSingle();
+  const data = submission as Record<string, unknown> | null;
+  if (!data) return;
+  const job = data.jobs as { job_number?: number } | null;
+  const organization = data.organizations as { owner_notification_email?: string } | null;
+  await recordActivity(database, {
+    organizationId: input.organizationId,
+    eventType: "contract.cancellation_review",
+    label: "Customer submitted a cancellation request for review",
+    jobId: String(data.job_id),
+    metadata: { contract_id: data.contract_id, submission_id: input.submissionId },
+  });
+  if (!organization?.owner_notification_email) return;
+  const message = `A customer submitted a cancellation request for job #${job?.job_number ?? ""} after the stated window. Open the job to review the request.`;
+  await sendEmail({
+    to: organization.owner_notification_email,
+    subject: "Cancellation request for review",
+    text: message,
+    html: `<p>${message}</p>`,
+    organizationId: input.organizationId,
+    idempotencyKey: `contract-cancellation-review:${input.submissionId}`,
+  });
+}
+
+async function expireCancelledJobCheckouts(organizationId: string, jobId: string): Promise<void> {
+  const stripe = getStripe();
+  const account = await paymentAccountFor(organizationId);
+  if (!stripe || !account) return;
+  const database = asFlexibleClient(getSupabaseAdmin());
+  for (const table of ["invoice_online_payments", "job_prepayment_checkouts"] as const) {
+    const { data, error } = await database.from(table).select("id, checkout_session_id")
+      .eq("organization_id", organizationId).eq("job_id", jobId).eq("status", "open");
+    if (error) throw error;
+    for (const row of data ?? []) {
+      if (typeof row.checkout_session_id !== "string" || typeof row.id !== "string") continue;
+      try {
+        await stripe.checkout.sessions.expire(row.checkout_session_id, undefined, { stripeAccount: account.accountId });
+        const { error: updateError } = await database.from(table).update({ status: "expired" })
+          .eq("id", row.id).eq("organization_id", organizationId).eq("status", "open");
+        if (updateError) throw updateError;
+      } catch (error) {
+        console.error("Could not close a cancelled job checkout", error);
+      }
+    }
+  }
 }
 
 /**

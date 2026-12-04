@@ -954,23 +954,15 @@ export async function runBusinessMcpTool(input: {
 
       const filled = completeDraftFields(body, values);
       if (filled.unfilled.length) return { isError: true, text: `Still missing: ${filled.unfilled.join(", ")}. Nothing was saved.`, record: { jobId } };
-      const { data: created, error } = await database
-        .from("contracts")
-        .insert({
-          organization_id: organizationId,
-          job_id: jobId,
-          kind: source.kind === "change_order" ? "change_order" : "agreement",
-          body: filled.body,
-          scope: values.scope ?? text(source.scope),
-          unfilled: [],
-          status: "draft",
-          ...("total" in values || "deposit" in values
-            ? { total_cents: null, deposit_cents: null, deposit_paid: null }
-            : { total_cents: source.total_cents ?? null, deposit_cents: source.deposit_cents ?? null, deposit_paid: source.deposit_paid ?? null }),
-        })
-        .select("id")
-        .maybeSingle();
-      if (error || !created) return { isError: true, text: "The completed draft could not be saved. Try again.", record: { jobId } };
+      if ("total" in values || "deposit" in values) {
+        return { isError: true, text: "Set the price and deposit on the job, then draft a replacement so all contract amounts agree.", record: { jobId } };
+      }
+      const { copyAgreementDraft } = await import("@/lib/contract-draft-server");
+      const created = await copyAgreementDraft({
+        database: asFlexibleClient(database), organizationId, jobId, sourceId: text(source.id),
+        body: filled.body, scope: values.scope ?? text(source.scope), unfilled: [],
+      });
+      if ("error" in created) return { isError: true, text: created.error, record: { jobId } };
 
       // Filed under the owner who connected ChatGPT, or the business's creator.
       let uploadedBy = "";

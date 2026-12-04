@@ -194,26 +194,12 @@ async function fillDraftServiceAddress(
 
   const line = [address.line1, address.city, address.state, address.postalCode].filter(Boolean).join(", ");
   const filled = completeDraftFields(body, { service_address: line });
-  const { data: created, error } = await supabase
-    .from("contracts")
-    .insert({
-      organization_id: organizationId,
-      job_id: jobId,
-      kind: draft.kind === "change_order" ? "change_order" : "agreement",
-      body: filled.body,
-      scope: text(draft.scope),
-      unfilled: filled.unfilled,
-      status: "draft",
-      total_cents: draft.total_cents ?? null,
-      deposit_cents: draft.deposit_cents ?? null,
-      deposit_paid: draft.deposit_paid ?? null,
-    })
-    .select("id")
-    .maybeSingle();
-  if (error || !created?.id) {
-    console.error("filling the draft contract's address failed", { code: error?.code });
-    return "none";
-  }
+  const { copyAgreementDraft } = await import("@/lib/contract-draft-server");
+  const created = await copyAgreementDraft({
+    database: supabase, organizationId, jobId, sourceId: text(draft.id),
+    body: filled.body, scope: text(draft.scope), unfilled: filled.unfilled,
+  });
+  if ("error" in created) return "none";
   const { data: auth } = await supabase.auth.getUser();
   const organization = draft.organizations as Record<string, unknown> | null;
   const { generateContractPdf } = await import("@/lib/pdf/contract-data");
