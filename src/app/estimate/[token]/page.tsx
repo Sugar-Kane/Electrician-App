@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CustomerDocumentLinks } from "@/components/customer-document-links";
 import { connection } from "next/server";
 import { FileText, History, Phone } from "lucide-react";
 
@@ -164,6 +165,7 @@ export default async function EstimateByLinkPage({ params }: { params: Promise<{
             </span>
           </a>
         ) : null}
+        <CustomerDocumentLinks kind="estimate" token={token} />
       </section>
     </main>
   );

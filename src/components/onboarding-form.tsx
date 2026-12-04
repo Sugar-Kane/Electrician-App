@@ -139,6 +139,11 @@ export function OnboardingForm({
               className={inputClass}
             />
           </label>
+          <label className="block sm:col-span-2">
+            <span className="text-sm font-medium text-ink">CSLB license number (optional)</span>
+            <input name="licenseNumber" inputMode="numeric" autoComplete="off" maxLength={12} placeholder="e.g. 1162180" className={inputClass} />
+            <span className="mt-1 block text-xs text-ink-faint">Printed on your contracts. You can add it, its status and your insurance later in Settings → Business.</span>
+          </label>
         </div>
         <p className="mt-4 text-xs text-ink-faint">Signed in as {email}</p>
       </section>

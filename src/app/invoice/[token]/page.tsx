@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CustomerDocumentLinks } from "@/components/customer-document-links";
 import { CheckCircle2, Clock, Download, Eye, FileText, Landmark, Phone, ReceiptText } from "lucide-react";
 
 import { invoiceForPayment, type InvoiceForPayment } from "@/lib/invoice-online-pay";
@@ -304,6 +305,7 @@ export default async function InvoiceByLinkPage({
             </span>
           </a>
         ) : null}
+        <CustomerDocumentLinks kind="invoice" token={token} />
       </section>
     </main>
   );

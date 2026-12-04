@@ -423,6 +423,15 @@
         "CA-004-006"
       ],
       "what": "Breach notification clocks run from discovery by whose data it is (tenants told immediately; residents within 30 days for Volteira's own data; Attorney General sample 15 days after notice above 500 residents), pause for a written law-enforcement delay, and stay marked unverified"
+    },
+    {
+      "id": "CT-STATUS-001",
+      "file": "src/compliance-tests/job-compliance-status.test.ts",
+      "classification": "automated",
+      "requirements": [
+        "CSLB-004-004"
+      ],
+      "what": "The job status line's 'deposit available' never exceeds the lawful pre-work deposit (10% or $1,000, less collected), and nothing is offered while unsigned or while the customer may cancel; a cancellation shows the refund due"
     }
   ]
 }

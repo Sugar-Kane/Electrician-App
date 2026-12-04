@@ -28,6 +28,8 @@ export async function createOwnerWorkspace(
   const businessName = getText(formData, "businessName");
   const ownerName = getText(formData, "ownerName");
   const phone = getText(formData, "phone");
+  // Optional: the CSLB license number, printed on contracts. Status and expiry are checked later in Settings.
+  const licenseNumber = getText(formData, "licenseNumber").replace(/\s+/g, "");
   const address = getText(formData, "address");
   const city = getText(formData, "city");
   const state = getText(formData, "state").toUpperCase();
@@ -66,6 +68,9 @@ export async function createOwnerWorkspace(
   if (!Number.isInteger(radius) || radius < 1 || radius > 100) {
     return { error: "Choose a service radius between 1 and 100 miles." };
   }
+  if (licenseNumber && !/^[0-9]{5,10}$/.test(licenseNumber)) {
+    return { error: "A California contractor license number is 5 to 10 digits. Leave it blank to add it later." };
+  }
   if (workingDays.size === 0) {
     return { error: "Select at least one normal working day." };
   }
@@ -81,7 +86,7 @@ export async function createOwnerWorkspace(
       return { error: "Your session expired. Sign in again to finish setup." };
     }
 
-    const { error } = await supabase.rpc("create_owner_workspace", {
+    const { data: workspaceId, error } = await supabase.rpc("create_owner_workspace", {
       p_automatic_booking_radius_miles: radius,
       p_base_address_line_1: address,
       p_base_city: city,
@@ -108,6 +113,11 @@ export async function createOwnerWorkspace(
         error:
           "We couldn’t set up your business. Nothing was saved, so please try again.",
       };
+    }
+
+    if (licenseNumber && typeof workspaceId === "string") {
+      // Saved through the owner's own session; a failure here never undoes the setup.
+      await asFlexibleClient(supabase).from("organizations").update({ license_number: licenseNumber }).eq("id", workspaceId);
     }
 
     await asFlexibleClient(supabase).from("user_profiles").upsert(
