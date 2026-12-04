@@ -17,7 +17,7 @@ import { FormMessage } from "@/components/ui/field";
  * START.
  */
 
-export type TextConsentStatus = { state: "on" } | { state: "stopped"; label: string };
+export type TextConsentStatus = { state: "on" } | { state: "stopped"; label: string; wrongNumber?: boolean };
 
 const WAYS = [
   { value: "verbal", label: "Phone or in person" },
@@ -44,7 +44,12 @@ export function CustomerTextConsent({
         <MessageSquareText className="h-4 w-4 text-ink-faint" aria-hidden />
         Texts
       </h3>
-      {status.state === "stopped" ? (
+      {status.state === "stopped" && status.wrongNumber ? (
+        <p className="mt-2 text-sm">
+          <span className="font-semibold text-caution">Wrong number</span>
+          <span className="text-ink-muted"> · {status.label}. Whoever has this phone said it isn&apos;t this customer&apos;s. Update their phone number.</span>
+        </p>
+      ) : status.state === "stopped" ? (
         <p className="mt-2 text-sm">
           <span className="font-semibold text-caution">Asked to stop texts</span>
           <span className="text-ink-muted"> · {status.label}. No texts go to them until they text START.</span>

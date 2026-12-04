@@ -38,7 +38,8 @@ function textConsentStatus(row: Record<string, unknown> | null, timeZone: string
     : null;
   if (!textRefusal(facts) || !facts?.optedOutAt) return { state: "on" };
   const day = new Intl.DateTimeFormat("en-US", { timeZone, month: "short", day: "numeric", year: "numeric" });
-  return { state: "stopped", label: day.format(new Date(facts.optedOutAt)) };
+  const wrongNumber = row?.opt_out_source === "wrong_number";
+  return { state: "stopped", label: day.format(new Date(facts.optedOutAt)), wrongNumber };
 }
 
 function recordingLabel(startedAt: string, timeZone: string): string {
@@ -102,7 +103,7 @@ export default async function CustomerPage({
       .maybeSingle(),
     db
       .from("messaging_consent")
-      .select("opted_in_at, opted_out_at, source")
+      .select("opted_in_at, opted_out_at, source, opt_out_source")
       .eq("customer_id", profile.id)
       .eq("channel", "sms")
       .eq("scope", "transactional")

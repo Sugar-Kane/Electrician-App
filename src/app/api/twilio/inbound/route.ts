@@ -81,9 +81,8 @@ export async function POST(request: Request) {
     .is("archived_at", null)
     .limit(5000);
 
-  const customer = (customers ?? []).find((row) =>
-    phoneMatches(String(row.phone ?? ""), from),
-  );
+  const matching = (customers ?? []).filter((row) => phoneMatches(String(row.phone ?? ""), from));
+  const customer = matching[0];
 
   // A number nobody has seen before is the most valuable message the business
   // gets — someone asking for work. This used to be dropped on the floor.
@@ -151,42 +150,63 @@ export async function POST(request: Request) {
     // asked) who says stop must still be recorded, or the next text would go
     // out: the row is created when the update finds none. The opt-in record
     // (its source and proof) is left as it was.
+    // Recorded on every customer record with this number: the person asked,
+    // not one record. "Wrong number" is kept as such so staff fix the phone.
+    const wrongNumber = optOutReading.optOut && optOutReading.wrongNumber;
     const optOutRecord = {
       opted_out_at: now,
-      opt_out_source: "inbound_text",
-      opt_out_proof: `Customer texted: "${body.slice(0, 160)}"`,
+      opt_out_source: wrongNumber ? "wrong_number" : "inbound_text",
+      opt_out_proof: `${wrongNumber ? "Wrong number. " : ""}Customer texted: "${body.slice(0, 160)}"`,
     };
-    const updated = await database
+    const ids = [...new Set([customerId, ...matching.map((row) => String(row.id))])];
+    for (const id of ids) {
+      const updated = await database
+        .from("messaging_consent")
+        .update(optOutRecord)
+        .eq("organization_id", organizationId)
+        .eq("customer_id", id)
+        .eq("channel", "sms")
+        .eq("scope", "transactional")
+        .select("id");
+      let error = updated.error;
+      if (!error && (updated.data ?? []).length === 0) {
+        ({ error } = await database.from("messaging_consent").upsert(
+          { organization_id: organizationId, customer_id: id, channel: "sms", scope: "transactional", source: "inbound_text", ...optOutRecord },
+          { onConflict: "customer_id,channel,scope" },
+        ));
+      }
+      if (error) return new NextResponse("Could not record opt-out", { status: 500 });
+    }
+  } else if (OPT_IN_KEYWORDS.has(keyword)) {
+    // START restores texts about their service (transactional) on every record
+    // with this number, and nothing else: marketing needs its own consent. A
+    // record stopped as a wrong number stays stopped: that phone isn't the
+    // customer's, whoever owns it now.
+    const candidates = [...new Set([customerId, ...matching.map((row) => String(row.id))])];
+    const { data: wrong } = await database
       .from("messaging_consent")
-      .update(optOutRecord)
+      .select("customer_id")
       .eq("organization_id", organizationId)
-      .eq("customer_id", customerId)
+      .in("customer_id", candidates)
       .eq("channel", "sms")
       .eq("scope", "transactional")
-      .select("id");
-    let error = updated.error;
-    if (!error && (updated.data ?? []).length === 0) {
-      ({ error } = await database.from("messaging_consent").upsert(
-        { organization_id: organizationId, customer_id: customerId, channel: "sms", scope: "transactional", source: "inbound_text", ...optOutRecord },
-        { onConflict: "customer_id,channel,scope" },
-      ));
-    }
-
-    if (error) return new NextResponse("Could not record opt-out", { status: 500 });
-  } else if (OPT_IN_KEYWORDS.has(keyword)) {
-    const { error } = await database
+      .eq("opt_out_source", "wrong_number")
+      .not("opted_out_at", "is", null);
+    const wrongIds = new Set((wrong ?? []).map((row) => String(row.customer_id)));
+    const restore = candidates.filter((id) => !wrongIds.has(id));
+    const { error } = restore.length === 0 ? { error: null } : await database
       .from("messaging_consent")
       .upsert(
-        {
+        restore.map((id) => ({
           organization_id: organizationId,
-          customer_id: customerId,
+          customer_id: id,
           channel: "sms",
           scope: "transactional",
           opted_in_at: now,
           opted_out_at: null,
           source: "inbound_text",
           proof_text: `Customer texted "${body.slice(0, 40)}" to opt in.`,
-        },
+        })),
         { onConflict: "customer_id,channel,scope" },
       );
 

@@ -39,6 +39,35 @@ export async function readSmsConsent(
   };
 }
 
+/**
+ * This business's SMS opt-outs, each with its customer's phone, for the
+ * number-level check in sendSms (`numberRefusal`). Only rows holding an
+ * opt-out are read, so it stays small.
+ */
+export async function readNumberOptOuts(
+  database: FlexibleSupabaseClient,
+  organizationId: string,
+): Promise<(ConsentFacts & { phone: string; optOutSource: string | null })[] | "unknown"> {
+  const { data, error } = await database
+    .from("messaging_consent")
+    .select("opted_in_at, opted_out_at, opt_out_source, customers ( phone )")
+    .eq("organization_id", organizationId)
+    .eq("channel", "sms")
+    .eq("scope", "transactional")
+    .not("opted_out_at", "is", null)
+    .limit(5000);
+  if (error) return "unknown";
+  return ((data ?? []) as Record<string, unknown>[]).map((row) => {
+    const customer = (Array.isArray(row.customers) ? row.customers[0] : row.customers) as { phone?: unknown } | null;
+    return {
+      phone: typeof customer?.phone === "string" ? customer.phone : "",
+      optOutSource: typeof row.opt_out_source === "string" ? row.opt_out_source : null,
+      optedInAt: row.opted_in_at ? String(row.opted_in_at) : null,
+      optedOutAt: row.opted_out_at ? String(row.opted_out_at) : null,
+    };
+  });
+}
+
 export type ManualConsentResult =
   | { ok: true; already: boolean }
   | { ok: false; reason: string };

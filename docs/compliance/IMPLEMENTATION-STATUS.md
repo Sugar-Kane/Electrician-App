@@ -11,7 +11,7 @@ Updated 2026-12-04. "Done" means the code is merged or in the open PR and its te
 | Pre-work payment cap (§15) | Merged | `payment-plan.ts`, `private.job_pre_work_room` | Will move behind the engine in PR 3 |
 | Cancellation-period payments and work (§14) | Blanket hold today | `private.job_cancellation_hold` | PR 3 narrows it to the verified rule |
 | Records kept (§33) | Merged (#314) | `private.keep_financial_record` | PR 5 replaces the blanket rule with retention and legal holds |
-| SMS opt-out (§§24–25) | Merged (#310) | `messaging-rules.ts`, `guard_consent_opt_out` | No hard consent requirement (owner decision: keep for counsel) |
+| SMS opt-out (§§24–25) | Merged (#310); number-level suppression and wrong numbers in PR 4 | `messaging-rules.ts`, `twilio.ts` `sendSms`, `guard_consent_opt_out` | No hard consent requirement (owner decision: keep for counsel). See MESSAGING-COMPLIANCE.md |
 | MFA (§31) | Merged (#310) | `mfa-policy.ts` | Enforced from 2026-12-10 |
 | Classification, emergency, disaster, HIS, lien releases, translations | Not started | — | PRs 2–3, after the research session lands |
 | Retention, breach workflow, tenant agreements | Not started | — | PR 5 |
@@ -19,4 +19,11 @@ Updated 2026-12-04. "Done" means the code is merged or in the open PR and its te
 
 ## Verification of legal text
 
-A separate research session (in the Volteira environment, which can reach leginfo, eCFR and CSLB) is extracting the Civil Code, B&P service-and-repair, federal (16 CFR 429, 47 CFR 64.1200, Reg Z) and privacy text verbatim into `compliance/legal-text/`. Until it lands, rules that rely on that text stay `verification: "pending"`.
+The research session (2026-12-04) put verbatim text in `compliance/legal-text/`, with its findings in `FINDINGS-2026-12.md`:
+
+- **Read:** B&P 7027.1, 7028, 7031, 7111, 7150–7154, 7159.10, 7159.11 and 7159.14 (CSLB 2026 Law Book); 16 CFR 429; 47 CFR 64.1200 (selected paragraphs); 12 CFR 1026.1(c) and 1026.2(a)(17); 15 U.S.C. 7001(c); 5 U.S.C. 6103.
+- **Not read:** every California Civil Code and Penal Code section (Civ 1632, 1633.7–1633.8, 1689.5–1689.14, 1798.81.5, 1798.82, 8132–8138; Penal 632, 632.7). leginfo answered with a Cloudflare bot check. These need to be pasted in from a browser, and every rule that depends on them stays `pending`.
+- **Things the text read so far settles:**
+  - A senior is 65 or older (B&P 7150(b)).
+  - Service and repair needs all four of: $750 or less, customer-initiated, nothing beyond the problem, and no payment until the work is completed (7159.10(a)). This makes a prepaid diagnostic fee incompatible with a service-and-repair contract.
+  - No B&P or federal text read prohibits work or a lawful downpayment during the cancellation period. The Civil Code is still unread.
