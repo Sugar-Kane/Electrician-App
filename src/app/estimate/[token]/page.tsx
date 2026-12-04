@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { FileText, History, Phone } from "lucide-react";
 
 import { createPublicClient } from "@/lib/supabase/public";
@@ -43,6 +44,12 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const money = (cents: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100);
 
+async function estimateHasLapsed(expiresAt: string | null): Promise<boolean> {
+  if (!expiresAt) return false;
+  await connection();
+  return Date.parse(expiresAt) < Date.now();
+}
+
 export default async function EstimateByLinkPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
 
@@ -70,7 +77,7 @@ export default async function EstimateByLinkPage({ params }: { params: Promise<{
   const date = (iso: string | null) =>
     iso ? new Intl.DateTimeFormat("en-US", { timeZone, month: "short", day: "numeric", year: "numeric" }).format(new Date(iso)) : "";
   const replaced = estimate.status === "expired";
-  const lapsed = !replaced && Boolean(estimate.expires_at) && Date.parse(estimate.expires_at ?? "") < Date.now();
+  const lapsed = !replaced && await estimateHasLapsed(estimate.expires_at);
   const tel = (estimate.business_phone ?? "").replace(/[^\d+]/g, "");
 
   return (

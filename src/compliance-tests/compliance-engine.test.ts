@@ -9,7 +9,7 @@ import { OUTCOMES } from "../lib/compliance/types.ts";
 const lapsed = { level: "lapsed" as const, status: "expired", expiresOn: "2026-11-27", message: "Your contractor license is recorded as expired." };
 
 test("CT-ENGINE-001: with no facts against it, every action is allowed", () => {
-  for (const action of ["draft_contract", "send_contract", "start_work", "request_payment", "take_payment", "send_invoice", "send_text", "billing_change"] as const) {
+  for (const action of ["draft_contract", "send_contract", "start_work", "request_payment", "take_payment", "send_invoice", "collect_invoice", "send_text", "billing_change"] as const) {
     const result = evaluate(action, {});
     assert.equal(result.outcome, "ALLOW", action);
     assert.equal(result.allowed, true);

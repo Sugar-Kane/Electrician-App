@@ -74,11 +74,15 @@ export async function refundAllPaymentsAction(_previous: CancellationActionState
   const jobNumber = String(formData.get("jobNumber") ?? "").trim();
   const found = await jobFor(jobNumber);
   if (!found) return { error: "That job could not be found." };
+  if (found.context.role !== "owner" && found.context.role !== "admin") {
+    return { error: "Only an owner or admin can issue a refund." };
+  }
   const { refundCancelledContract } = await import("@/lib/contract-cancellation-server");
   const result = await refundCancelledContract(found.supabase, {
     organizationId: found.context.organizationId,
     jobId: found.jobId,
     userId: found.context.userId,
+    handRefundsConfirmed: formData.get("handRefundsConfirmed") === "on",
   });
   revalidatePath(`/jobs/${jobNumber}`);
   return result.ok ? { error: "", notice: result.message } : { error: result.message };

@@ -95,8 +95,8 @@ export async function jobCancellationHold(
     .order("signed_at", { ascending: false, nullsFirst: false })
     .limit(1)
     .maybeSingle();
-  // Unreadable: the database guard still refuses, so carry on rather than block everything.
-  if (error || !data) return null;
+  if (error) return "The contract's cancellation status could not be checked. Try again.";
+  if (!data) return null;
   const row = data as Record<string, unknown>;
   if (row.status === "cancelled") return "The customer cancelled this contract. Nothing more can be collected; refund what they paid.";
   const notices = readLegalNotices(row.legal_notices);
@@ -121,11 +121,11 @@ export type CancellationRefundResult = { ok: boolean; message: string };
  * through job_prepayment_refunds), otherwise recorded as handed back. Pressing
  * it again only finishes what is left. `db` is the signed-in person's own
  * client (the invoice refund function checks their permission there); the
- * caller has already checked they may edit billing.
+ * caller has already checked they are an owner or admin.
  */
 export async function refundCancelledContract(
   db: FlexibleSupabaseClient,
-  input: { organizationId: string; jobId: string; userId: string },
+  input: { organizationId: string; jobId: string; userId: string; handRefundsConfirmed: boolean },
 ): Promise<CancellationRefundResult> {
   const admin = asFlexibleClient(getSupabaseAdmin());
   const { data: contract } = await admin
@@ -149,7 +149,7 @@ export async function refundCancelledContract(
       .eq("organization_id", input.organizationId)
       .eq("job_id", input.jobId)
       .is("applied_invoice_payment_id", null),
-    admin.from("job_prepayment_refunds").select("prepayment_id, amount_cents, status").eq("organization_id", input.organizationId).eq("job_id", input.jobId),
+    admin.from("job_prepayment_refunds").select("prepayment_id, amount_cents, status, stripe_refund_id").eq("organization_id", input.organizationId).eq("job_id", input.jobId),
   ]);
   if (invoicePayments.error || invoiceRefunds.error || prepayments.error || prepaymentRefunds.error) {
     return { ok: false, message: "The job's payments could not be read, so nothing was refunded. Try again." };
@@ -160,6 +160,37 @@ export async function refundCancelledContract(
   const num = (value: unknown) => (typeof value === "number" ? value : Number(value ?? 0)) || 0;
   const returned = (refunds: Record<string, unknown>[], key: string, id: string) =>
     refunds.filter((refund) => str(refund[key]) === id && (refund.status === "succeeded" || refund.status === "pending")).reduce((sum, refund) => sum + num(refund.amount_cents), 0);
+
+  const depositRefunds = rows(prepaymentRefunds.data);
+  const newlyFailedDeposits = new Set<string>();
+  const pendingDeposits = depositRefunds.filter((refund) => refund.status === "pending" && str(refund.stripe_refund_id));
+  if (pendingDeposits.length > 0) {
+    const stripe = getStripe();
+    const account = await paymentAccountFor(input.organizationId);
+    if (stripe && account) {
+      for (const pendingRefund of pendingDeposits) {
+        const stripeId = str(pendingRefund.stripe_refund_id);
+        try {
+          const refund = await stripe.refunds.retrieve(stripeId, {}, { stripeAccount: account.accountId });
+          const status = refundStatusFromStripe(refund.status);
+          if (status === "pending") continue;
+          const settled = status === "canceled" ? "failed" : status;
+          const { error } = await admin.from("job_prepayment_refunds")
+            .update({ status: settled, failure_reason: refund.failure_reason ?? null })
+            .eq("organization_id", input.organizationId)
+            .eq("job_id", input.jobId)
+            .eq("stripe_refund_id", stripeId)
+            .eq("status", "pending");
+          if (!error) {
+            pendingRefund.status = settled;
+            if (settled === "failed") newlyFailedDeposits.add(str(pendingRefund.prepayment_id));
+          }
+        } catch (error) {
+          console.error("Could not confirm pending deposit refund", error);
+        }
+      }
+    }
+  }
 
   const paid: PaidOnJob[] = [
     ...rows(invoicePayments.data).map((payment) => ({
@@ -175,7 +206,7 @@ export async function refundCancelledContract(
       source: "prepayment" as const,
       method: str(payment.method),
       amountCents: num(payment.amount_cents),
-      refundedCents: returned(rows(prepaymentRefunds.data), "prepayment_id", str(payment.id)),
+      refundedCents: returned(depositRefunds, "prepayment_id", str(payment.id)),
       viaStripe: (payment.method === "card" || payment.method === "ach") && Boolean(str(payment.stripe_checkout_session_id)),
     })),
   ];
@@ -183,8 +214,19 @@ export async function refundCancelledContract(
 
   const steps = cancellationRefundSteps(paid);
   const failures: string[] = [];
+  const previousRefunds = [...rows(invoiceRefunds.data), ...depositRefunds];
+  let pending = previousRefunds.some((refund) => refund.status === "pending");
+  let awaitingHandRefund = false;
   let returnedCents = 0;
   for (const step of steps) {
+    if (step.source === "prepayment" && newlyFailedDeposits.has(step.id)) {
+      failures.push("Stripe reported a failed deposit refund. Review the refund in Stripe before trying again.");
+      continue;
+    }
+    if (step.how === "by_hand" && !input.handRefundsConfirmed) {
+      awaitingHandRefund = true;
+      continue;
+    }
     if (step.source === "invoice") {
       const outcome = await refundInvoicePayment(db, {
         paymentId: step.id,
@@ -192,8 +234,9 @@ export async function refundCancelledContract(
         reason: "The customer cancelled the contract.",
         jobId: input.jobId,
       });
-      if (outcome.ok) returnedCents += step.amountCents;
-      else failures.push(outcome.message);
+      if (!outcome.ok) failures.push(outcome.message);
+      else if (outcome.status === "succeeded") returnedCents += step.amountCents;
+      else pending = true;
       continue;
     }
 
@@ -247,7 +290,8 @@ export async function refundCancelledContract(
       const failed = status === "failed" || status === "canceled";
       await settle({ status: failed ? "failed" : status, stripe_refund_id: refund.id, failure_reason: refund.failure_reason ?? null });
       if (failed) failures.push("Stripe did not refund a card deposit.");
-      else returnedCents += step.amountCents;
+      else if (status === "succeeded") returnedCents += step.amountCents;
+      else pending = true;
     } catch (stripeError) {
       const reason = stripeError instanceof Error ? stripeError.message.slice(0, 300) : "Stripe refused the refund.";
       await settle({ status: "failed", failure_reason: reason });
@@ -256,8 +300,8 @@ export async function refundCancelledContract(
   }
 
   const amount = (cents: number) => (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
-  const byHand = steps.filter((step) => step.how === "by_hand").reduce((sum, step) => sum + step.amountCents, 0);
-  if (failures.length === 0) {
+  const complete = failures.length === 0 && !pending && !awaitingHandRefund;
+  if (complete) {
     await admin
       .from("contracts")
       .update({ refunds_completed_at: new Date().toISOString() })
@@ -270,12 +314,15 @@ export async function refundCancelledContract(
     eventType: "contract.cancellation_refunded",
     label: `Refunded ${amount(returnedCents)} after the customer cancelled${failures.length ? ` (${failures.length} not refunded)` : ""}`,
     jobId: input.jobId,
-    metadata: { contract_id: str(contract.id), refunded_cents: returnedCents, by_hand_cents: byHand, failures: failures.length },
+    metadata: { contract_id: str(contract.id), refunded_cents: returnedCents, pending, awaiting_hand_refund: awaitingHandRefund, failures: failures.length },
   }).catch(() => undefined);
 
-  if (steps.length === 0) return { ok: true, message: "Everything the customer paid has already been returned." };
-  const handNote = byHand > 0 ? ` ${amount(byHand)} paid in cash or check is marked returned: hand it back to the customer.` : "";
-  return failures.length === 0
-    ? { ok: true, message: `Refunded ${amount(returnedCents)}.${handNote}` }
-    : { ok: false, message: `Refunded ${amount(returnedCents)}, but not everything: ${failures.join(" ")} Try again, or refund it from Stripe.` };
+  if (complete && steps.length === 0) return { ok: true, message: "Everything the customer paid has already been returned." };
+  if (complete) return { ok: true, message: `Refunded ${amount(returnedCents)}.` };
+  const unresolved = [
+    ...failures,
+    pending ? "A Stripe refund is still pending." : "",
+    awaitingHandRefund ? "Return cash or checks to the customer, then confirm the return here." : "",
+  ].filter(Boolean).join(" ");
+  return { ok: failures.length === 0, message: `Confirmed refunded on this attempt: ${amount(returnedCents)}. ${unresolved}` };
 }

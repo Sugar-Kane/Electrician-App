@@ -333,13 +333,19 @@ export const ASSISTANT_TOOLS: ToolSpec[] = [
   },
   {
     name: "draft_contract",
-    description: "Generate a draft contract for a job from the business's template. Proposes only.",
+    description: "Generate a draft contract from the business template. For residential jobs, ask for any missing age, subcontractor and date facts before approval. For other jobs, send null for the two yes/no fields and empty dates. Proposes only.",
     confirm: true,
     outbound: false,
     input_schema: {
       type: "object",
-      properties: { job_number: str("The job number.") },
-      required: ["job_number"],
+      properties: {
+        job_number: str("The job number."),
+        senior_buyer: { type: ["boolean", "null"], description: "Whether the buyer is 65 or older." },
+        subcontractors: { type: ["boolean", "null"], description: "Whether any subcontractors will be used." },
+        start_date: str("Approximate start date, YYYY-MM-DD."),
+        completion_date: str("Approximate completion date, YYYY-MM-DD."),
+      },
+      required: ["job_number", "senior_buyer", "subcontractors", "start_date", "completion_date"],
       additionalProperties: false,
     },
   },
@@ -480,8 +486,15 @@ export function describeProposal(
         ? `Put ${who} on job #${job}.`
         : `Take the assigned technician off job #${job}.`;
     }
-    case "draft_contract":
-      return `Draft a contract for job #${text(input.job_number) || "(unspecified)"} from your template.`;
+    case "draft_contract": {
+      const details = [
+        typeof input.senior_buyer === "boolean" ? `Buyer 65 or older: ${input.senior_buyer ? "yes" : "no"}.` : "",
+        typeof input.subcontractors === "boolean" ? `Subcontractors: ${input.subcontractors ? "yes" : "no"}.` : "",
+        text(input.start_date) ? `Start: ${text(input.start_date)}.` : "",
+        text(input.completion_date) ? `Completion: ${text(input.completion_date)}.` : "",
+      ].filter(Boolean);
+      return [`Draft a contract for job #${text(input.job_number) || "(unspecified)"} from your template.`, ...details].join(" ");
+    }
     case "adjust_stock": {
       const part = text(input.part) || "(unspecified)";
       const many = text(input.quantity) || "(no number)";

@@ -70,7 +70,10 @@ export function parseWebsiteRequest(body: unknown): { ok: true; request: Website
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: "That email address doesn't look right." };
 
   const method = field(record, "contactMethod", 10);
-  const contactMethod = method === "text" || method === "email" ? method : "phone";
+  if (method !== "phone" && method !== "email" && method !== "text") {
+    return { ok: false, error: "Choose how you would like us to contact you." };
+  }
+  const contactMethod = method;
   const smsConsent = record.smsConsent === true;
   const smsDisclosure = field(record, "smsDisclosure", 1000);
   // Consent without the words it was given against is not evidence of anything.

@@ -51,7 +51,7 @@ export const RULES: readonly Rule[] = [
     kind: "statute",
     explain:
       "An unlicensed contractor may not contract for or perform work and cannot recover payment for it. New contracts, new work and requests for money ahead of work wait for an active license; billing for work done while licensed goes on; anything unclear goes to review.",
-    actions: ["draft_contract", "send_contract", "start_work", "request_payment", "send_invoice", "take_payment"],
+    actions: ["draft_contract", "send_contract", "start_work", "request_payment", "send_invoice", "collect_invoice", "take_payment"],
     tests: ["CT-LICENSE-001", "CT-ENGINE-001"],
     check(action, facts) {
       const license = facts.license;
@@ -64,13 +64,13 @@ export const RULES: readonly Rule[] = [
         // Money already received is always recorded (never hide a financial record).
         return { outcome: "ALLOW_WITH_INFORMATION", ruleId: "CA-LICENSE-ACTIVE", message: `${license.message} The payment is recorded.` };
       }
-      if (action === "send_invoice") {
+      if (action === "send_invoice" || action === "collect_invoice") {
         const doneWhileLicensed = Boolean(license.expiresOn && facts.workPerformedOn && facts.workPerformedOn <= license.expiresOn);
         return doneWhileLicensed
           ? {
               outcome: "ALLOW_WITH_INFORMATION",
               ruleId: "CA-LICENSE-ACTIVE",
-              message: "This bills work done while your license was active, so it can go out.",
+              message: "The recorded work date falls within the recorded license period.",
             }
           : {
               outcome: "REQUIRE_REVIEW",
@@ -98,7 +98,7 @@ export const RULES: readonly Rule[] = [
     kind: "statute",
     explain:
       "Before the work, a home improvement contractor may take only the downpayment (10% of the price or $1,000, whichever is less) plus progress payments for work actually done.",
-    actions: ["request_payment", "take_payment", "send_invoice"],
+    actions: ["request_payment", "take_payment", "send_invoice", "collect_invoice"],
     tests: ["CT-DEPOSIT-006", "CT-DEPOSIT-007"],
     check(action, facts) {
       if (!facts.preWorkRefusal) return null;
@@ -124,11 +124,16 @@ export const RULES: readonly Rule[] = [
     kind: "statute",
     explain:
       "While the buyer may still cancel, Volteira holds payment requests and the start of work (to be narrowed to what the verified law requires); after a cancellation nothing more is collected and everything paid is refunded.",
-    actions: ["request_payment", "take_payment", "start_work"],
+    actions: ["request_payment", "take_payment", "start_work", "collect_invoice"],
     tests: ["CT-HIC-006"],
     check(action, facts) {
       if (!facts.cancellationHold) return null;
-      return { outcome: "BLOCK", ruleId: "CA-HIC-CANCELLATION-PERIOD", message: facts.cancellationHold };
+      return {
+        outcome: "BLOCK",
+        ruleId: "CA-HIC-CANCELLATION-PERIOD",
+        message: facts.cancellationHold,
+        nextAction: "Review the contract's cancellation status on the job.",
+      };
     },
   },
   {
@@ -166,7 +171,7 @@ export const RULES: readonly Rule[] = [
     // eCFR as of 2026-12-02. Volteira honors every means of revoking, not only a designated one.
     verification: "verified",
     kind: "statute",
-    explain: "A customer who asked, by any reasonable means, not to be texted is not texted until they text START.",
+    explain: "Honor revocation by any reasonable means. Volteira uses a customer's START text as one way to record renewed service-text permission.",
     actions: ["send_text"],
     tests: ["CT-SMS-002"],
     check(action, facts) {

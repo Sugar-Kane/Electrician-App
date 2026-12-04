@@ -39,8 +39,7 @@ export function isContractType(value: unknown): value is ContractType {
 }
 
 /**
- * The contract type a job starts with: residential work is a home improvement
- * contract unless the office picks another type (Adam's decision, 2026-11-26).
+ * Use the customer classification on file. Unknown classifications get the residential form.
  */
 export function defaultContractType(customerType: string): ContractType {
   return customerType === "commercial" ? "commercial" : "home_improvement";

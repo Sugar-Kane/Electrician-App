@@ -1,7 +1,7 @@
 "use client";
 
 import { recordCancellationAction, refundAllPaymentsAction, type CancellationActionState } from "@/app/jobs/[jobId]/cancellation-actions";
-import { CONTRACT_TYPES, defaultContractType, type ContractType } from "@/lib/ca-home-improvement";
+import { defaultContractType } from "@/lib/ca-home-improvement";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import {
@@ -627,86 +627,55 @@ export function ContractPage({
   );
 }
 
-/**
- * What kind of contract this is, asked before it is drawn up. A home
- * improvement contract (the default for residential work) carries
- * California's notices, and the buyer's age decides whether they get three or
- * five business days to cancel; work agreed at the business's own place of
- * business carries no right to cancel.
- */
+/** Collect the residential contract facts that are not already on the job. */
 function ContractTypeFields({ customerType, scheduledDate }: { customerType: string; scheduledDate: string }) {
-  const [type, setType] = useState<ContractType>(defaultContractType(customerType));
-  const chosen = CONTRACT_TYPES.find((entry) => entry.value === type);
+  if (defaultContractType(customerType) !== "home_improvement") return null;
   return (
     <div className="mb-3 space-y-3">
-      <label className="block text-sm font-medium">
-        Contract type
-        <select
-          name="contractType"
-          value={type}
-          onChange={(event) => setType(event.target.value as ContractType)}
-          className="mt-1 block min-h-12 w-full rounded-control border border-line bg-surface px-3 text-base"
-        >
-          {CONTRACT_TYPES.map((entry) => (
-            <option key={entry.value} value={entry.value}>
-              {entry.label}
-            </option>
+      <fieldset>
+        <legend className="text-sm font-medium">Is the customer 65 or older?</legend>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          {[
+            { value: "no", label: "No · 3 days to cancel" },
+            { value: "yes", label: "Yes · 5 days to cancel" },
+          ].map((option) => (
+            <label key={option.value} className="tap-target flex min-h-12 items-center gap-2 rounded-control border border-line px-3 text-sm">
+              <input type="radio" name="seniorBuyer" value={option.value} required className="h-4 w-4" />
+              {option.label}
+            </label>
           ))}
-        </select>
-        {chosen ? <span className="mt-1 block text-sm font-normal text-ink-muted">{chosen.describes}</span> : null}
-      </label>
-      {type === "home_improvement" ? (
-        <>
-          <fieldset>
-            <legend className="text-sm font-medium">Is the customer 65 or older?</legend>
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              {[
-                { value: "no", label: "No · 3 days to cancel" },
-                { value: "yes", label: "Yes · 5 days to cancel" },
-              ].map((option) => (
-                <label key={option.value} className="tap-target flex min-h-12 items-center gap-2 rounded-control border border-line px-3 text-sm">
-                  <input type="radio" name="seniorBuyer" value={option.value} required className="h-4 w-4" />
-                  {option.label}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <label className="tap-target flex min-h-12 items-center gap-2 text-sm">
-            <input type="checkbox" name="negotiatedAtBusiness" className="h-4 w-4" />
-            Agreed at our own place of business (no right to cancel)
-          </label>
-          <fieldset>
-            <legend className="text-sm font-medium">Will a subcontractor be used?</legend>
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              {[
-                { value: "no", label: "No" },
-                { value: "yes", label: "Yes" },
-              ].map((option) => (
-                <label key={option.value} className="tap-target flex min-h-12 items-center gap-2 rounded-control border border-line px-3 text-sm">
-                  <input type="radio" name="subcontractors" value={option.value} required className="h-4 w-4" />
-                  {option.label}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="block text-sm font-medium">
-              Approximate start date
-              <input
-                type="date"
-                name="startDate"
-                required
-                defaultValue={scheduledDate}
-                className="mt-1 block min-h-12 w-full rounded-control border border-line bg-surface px-3 text-base"
-              />
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend className="text-sm font-medium">Will a subcontractor be used?</legend>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          {[
+            { value: "no", label: "No" },
+            { value: "yes", label: "Yes" },
+          ].map((option) => (
+            <label key={option.value} className="tap-target flex min-h-12 items-center gap-2 rounded-control border border-line px-3 text-sm">
+              <input type="radio" name="subcontractors" value={option.value} required className="h-4 w-4" />
+              {option.label}
             </label>
-            <label className="block text-sm font-medium">
-              Approximate completion date
-              <input type="date" name="completionDate" required className="mt-1 block min-h-12 w-full rounded-control border border-line bg-surface px-3 text-base" />
-            </label>
-          </div>
-        </>
-      ) : null}
+          ))}
+        </div>
+      </fieldset>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="block text-sm font-medium">
+          Approximate start date
+          <input
+            type="date"
+            name="startDate"
+            required
+            defaultValue={scheduledDate}
+            className="mt-1 block min-h-12 w-full rounded-control border border-line bg-surface px-3 text-base"
+          />
+        </label>
+        <label className="block text-sm font-medium">
+          Approximate completion date
+          <input type="date" name="completionDate" required className="mt-1 block min-h-12 w-full rounded-control border border-line bg-surface px-3 text-base" />
+        </label>
+      </div>
     </div>
   );
 }
@@ -737,17 +706,21 @@ function RightToCancelPanel({ jobNumber, contract }: { jobNumber: string; contra
             <p className={`mt-1 text-sm ${right.refundOverdue ? "font-semibold text-critical" : "text-ink-muted"}`}>
               {right.refundOverdue ? "Overdue: " : ""}California law requires returning everything they paid by {right.refundDueLabel}. Don&apos;t start or continue the work.
             </p>
-            <form action={refund} className="mt-3">
+            <form action={refund} className="mt-3 space-y-2">
               <input type="hidden" name="jobNumber" value={jobNumber} />
+              <label className="tap-target flex min-h-11 items-center gap-2 text-sm">
+                <input type="checkbox" name="handRefundsConfirmed" className="h-4 w-4" />
+                I have already returned all cash and check payments to the customer.
+              </label>
               <button
                 type="submit"
                 disabled={refunding}
                 className="tap-target inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-control bg-brand px-4 text-sm font-semibold text-on-brand disabled:opacity-60 sm:w-auto"
               >
                 {refunding ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : null}
-                Refund all payments
+                Process refunds
               </button>
-              <p className="mt-2 text-sm text-ink-muted">Card and bank payments go back through Stripe. Cash and checks are marked returned; hand them back.</p>
+              <p className="mt-2 text-sm text-ink-muted">Card and bank payments go back through Stripe. Confirm cash and check refunds after returning the money.</p>
             </form>
           </>
         )}

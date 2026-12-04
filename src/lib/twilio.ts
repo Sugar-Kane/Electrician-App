@@ -247,11 +247,8 @@ export const STOPPED_ERROR = "replied_stop";
 /**
  * Send one SMS to a customer: the one consent check for every text.
  *
- * Every text to a customer comes through here, and here is the only place
- * consent is checked. The only thing that stops a text is a customer who
- * replied STOP (`textRefusal`); then the reason is in `errorDetail` and nothing
- * reaches Twilio. Nothing else gets in the way of the business working.
- * Callers never check consent themselves.
+ * Load both the customer's preferences and the business's number-level
+ * opt-outs. If either lookup fails, stop before reaching Twilio.
  *
  * The Messaging Service is the tenant's, the credentials are the platform's:
  * that is the ISV shape the schema already assumes, with each tenant owning a
@@ -268,14 +265,19 @@ export async function sendSms(input: {
   /** Pictures sent with the text (MMS), at most ten public URLs. */
   mediaUrls?: string[];
 }): Promise<TwilioSendResult> {
-  const consent =
-    input.organizationId && input.customerId
-      ? await readSmsConsent(asFlexibleClient(getSupabaseAdmin()), input.organizationId, input.customerId)
-      : null;
-  // The same number stopped on another customer record stops this text too.
-  const stopped = input.organizationId ? await readNumberOptOuts(asFlexibleClient(getSupabaseAdmin()), input.organizationId) : [];
-  // One decision from the compliance engine (US-TCPA-REVOCATION).
-  const decision = evaluate("send_text", { textRefusal: textRefusal(consent) ?? (stopped === "unknown" ? null : numberRefusal(stopped, input.to)) ?? undefined });
+  if (!input.organizationId || !input.customerId) {
+    return { ok: false, errorCode: "consent_unavailable", errorDetail: "Select a customer before sending a text." };
+  }
+  const database = asFlexibleClient(getSupabaseAdmin());
+  const [consent, numberOptOuts] = await Promise.all([
+    readSmsConsent(database, input.organizationId, input.customerId),
+    readNumberOptOuts(database, input.organizationId),
+  ]);
+  if (consent === "unknown" || numberOptOuts === "unknown") {
+    return { ok: false, errorCode: "consent_unavailable", errorDetail: "Text preferences could not be checked. Try again before sending." };
+  }
+  const refusal = textRefusal(consent) ?? numberRefusal(numberOptOuts, input.to);
+  const decision = evaluate("send_text", { textRefusal: refusal ?? undefined });
   if (!decision.allowed) return { ok: false, errorCode: STOPPED_ERROR, errorDetail: decision.primary?.message ?? "" };
   return postSms(input);
 }

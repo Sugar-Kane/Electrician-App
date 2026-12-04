@@ -414,6 +414,10 @@ export async function runConfirmedTool(
       const { generateContract } = await import("@/app/jobs/[jobId]/contract-actions");
       const form = new FormData();
       form.set("jobNumber", jobNumber);
+      if (typeof input.senior_buyer === "boolean") form.set("seniorBuyer", input.senior_buyer ? "yes" : "no");
+      if (typeof input.subcontractors === "boolean") form.set("subcontractors", input.subcontractors ? "yes" : "no");
+      form.set("startDate", text(input.start_date));
+      form.set("completionDate", text(input.completion_date));
 
       const result = await generateContract({ error: "" }, form);
       if (result.error) return result.error;

@@ -108,7 +108,12 @@ test("the first text says who is writing, the fee up front, and how to stop", ()
 
 test("Maya rings only someone who asked for a call, and a resent request rings nobody twice", () => {
   const asked = { duplicate: false, contactMethod: "phone", callingConfigured: true };
-  assert.deepEqual(websiteCallDecision(asked), { call: true });
+  for (const contactMethod of [undefined, "", "callback", 1]) {
+    assert.equal(parseWebsiteRequest({ ...request, contactMethod }).ok, false);
+  }
+  const parsed = parseWebsiteRequest({ ...request, contactMethod: "phone" });
+  assert.ok(parsed.ok);
+  assert.deepEqual(websiteCallDecision({ ...asked, contactMethod: parsed.request.contactMethod }), { call: true });
   assert.deepEqual(websiteCallDecision({ ...asked, contactMethod: "text" }), { call: false, reason: "not_asked" });
   assert.deepEqual(websiteCallDecision({ ...asked, contactMethod: "email" }), { call: false, reason: "not_asked" });
   assert.deepEqual(websiteCallDecision({ ...asked, duplicate: true }), { call: false, reason: "duplicate" });
