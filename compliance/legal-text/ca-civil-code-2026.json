@@ -1,0 +1,228 @@
+{
+  "retrieved": "2026-12-04",
+  "sources_tried": {
+    "leginfo.legislature.ca.gov": "HTTP 403 Cloudflare managed challenge for every codes_displaySection.xhtml page and the SB 446 bill page (curl and headless Chromium)",
+    "CSLB 2026 Law Book PDF": "https://www.cslb.ca.gov/Resources/GuidesAndPublications/2026/2026_CSLB_Law_Book.pdf (HTTP 200): contains no Civil Code 1632, 1633.x, 1689.x, 1798.8x, 8132–8138 or Penal Code 632/632.7 text",
+    "oag.ca.gov": "https://oag.ca.gov/privacy/databreach/reporting (HTTP 200): AG summary of 1798.82(a) and (f) only; recorded as a secondary source"
+  },
+  "notes": "No California Civil Code or Penal Code text could be read from an official source from this environment on 2026-12-04. Every item is found: false with text: null. Nothing has been filled in from memory. Not legal advice.",
+  "items": [
+    {
+      "id": "civ-1689-5",
+      "citation": "Cal. Civ. Code § 1689.5",
+      "title": "Home solicitation contract: definitions (incl. \"home solicitation contract\", \"business day\", \"senior citizen\")",
+      "text": null,
+      "source_url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1689.5",
+      "retrieved": "2026-12-04",
+      "found": false,
+      "notes": "Not retrieved. https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1689.5 returned HTTP 403 (Cloudflare managed challenge, header cf-mitigated: challenge) on 2026-12-04, both with curl and with headless Chromium. Not printed in the CSLB 2026 Law Book (the official PDF used for the B&P text). No statutory text is reproduced here; get it from leginfo in a normal browser and have counsel check it. The CSLB 2026 Law Book (p. 366, after B&P 7151.2, the \"home improvement contract\" definition) prints only this publisher cross-reference, not the sections: \"—See Civil Code Sections 1689.5, Home Solicitation Contract;1689.6, Cancellation of Home Solicitation Contract;1689.7, Form of Notice of Cancellation; 1689.8 Contract which provides for Lien; 1689.9, Exemptions: 1689.10, After Cancellation, Seller to Return Downpayment; 1689.11, Buyer to Return Goods; 1689.12, Invalidity of Waiver of Statute; 1689.13, Notice Not Required for Emergency Situations; 1689.14, Void Contracts, in Appendix.\" The catchlines are the publisher's, not statutory text, and the Appendix is not part of the 2026 PDF."
+    },
+    {
+      "id": "civ-1689-6",
+      "citation": "Cal. Civ. Code § 1689.6",
+      "title": "Right to cancel home solicitation contract or offer (incl. senior five-day)",
+      "text": null,
+      "source_url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1689.6",
+      "retrieved": "2026-12-04",
+      "found": false,
+      "notes": "Not retrieved. https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1689.6 returned HTTP 403 (Cloudflare managed challenge, header cf-mitigated: challenge) on 2026-12-04, both with curl and with headless Chromium. Not printed in the CSLB 2026 Law Book (the official PDF used for the B&P text). No statutory text is reproduced here; get it from leginfo in a normal browser and have counsel check it. The CSLB 2026 Law Book (p. 366, after B&P 7151.2, the \"home improvement contract\" definition) prints only this publisher cross-reference, not the sections: \"—See Civil Code Sections 1689.5, Home Solicitation Contract;1689.6, Cancellation of Home Solicitation Contract;1689.7, Form of Notice of Cancellation; 1689.8 Contract which provides for Lien; 1689.9, Exemptions: 1689.10, After Cancellation, Seller to Return Downpayment; 1689.11, Buyer to Return Goods; 1689.12, Invalidity of Waiver of Statute; 1689.13, Notice Not Required for Emergency Situations; 1689.14, Void Contracts, in Appendix.\" The catchlines are the publisher's, not statutory text, and the Appendix is not part of the 2026 PDF."
+    },
+    {
+      "id": "civ-1689-7",
+      "citation": "Cal. Civ. Code § 1689.7",
+      "title": "Form and content of cancellation notice (incl. senior five-day form)",
+      "text": null,
+      "source_url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1689.7",
+      "retrieved": "2026-12-04",
+      "found": false,
+      "notes": "Not retrieved. https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1689.7 returned HTTP 403 (Cloudflare managed challenge, header cf-mitigated: challenge) on 2026-12-04, both with curl and with headless Chromium. Not printed in the CSLB 2026 Law Book (the official PDF used for the B&P text). No statutory text is reproduced here; get it from leginfo in a normal browser and have counsel check it. The CSLB 2026 Law Book (p. 366, after B&P 7151.2, the \"home improvement contract\" definition) prints only this publisher cross-reference, not the sections: \"—See Civil Code Sections 1689.5, Home Solicitation Contract;1689.6, Cancellation of Home Solicitation Contract;1689.7, Form of Notice of Cancellation; 1689.8 Contract which provides for Lien; 1689.9, Exemptions: 1689.10, After Cancellation, Seller to Return Downpayment; 1689.11, Buyer to Return Goods; 1689.12, Invalidity of Waiver of Statute; 1689.13, Notice Not Required for Emergency Situations; 1689.14, Void Contracts, in Appendix.\" The catchlines are the publisher's, not statutory text, and the Appendix is not part of the 2026 PDF."
+    },
+    {
+      "id": "civ-1689-8",
+      "citation": "Cal. Civ. Code § 1689.8",
+      "title": "Home solicitation contract secured by lien on residence",
+      "text": null,
+      "source_url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1689.8",
+      "retrieved": "2026-12-04",
+      "found": false,
+      "notes": "Not retrieved. https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1689.8 returned HTTP 403 (Cloudflare managed challenge, header cf-mitigated: challenge) on 2026-12-04, both with curl and with headless Chromium. Not printed in the CSLB 2026 Law Book (the official PDF used for the B&P text). No statutory text is reproduced here; get it from leginfo in a normal browser and have counsel check it. The CSLB 2026 Law Book (p. 366, after B&P 7151.2, the \"home improvement contract\" definition) prints only this publisher cross-reference, not the sections: \"—See Civil Code Sections 1689.5, Home Solicitation Contract;1689.6, Cancellation of Home Solicitation Contract;1689.7, Form of Notice of Cancellation; 1689.8 Contract which provides for Lien; 1689.9, Exemptions: 1689.10, After Cancellation, Seller to Return Downpayment; 1689.11, Buyer to Return Goods; 1689.12, Invalidity of Waiver of Statute; 1689.13, Notice Not Required for Emergency Situations; 1689.14, Void Contracts, in Appendix.\" The catchlines are the publisher's, not statutory text, and the Appendix is not part of the 2026 PDF."
+    },
+    {
+      "id": "civ-1689-9",
+      "citation": "Cal. Civ. Code § 1689.9",
+      "title": "Exemptions",
+      "text": null,
+      "source_url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1689.9",
+      "retrieved": "2026-12-04",
+      "found": false,
+      "notes": "Not retrieved. https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1689.9 returned HTTP 403 (Cloudflare managed challenge, header cf-mitigated: challenge) on 2026-12-04, both with curl and with headless Chromium. Not printed in the CSLB 2026 Law Book (the official PDF used for the B&P text). No statutory text is reproduced here; get it from leginfo in a normal browser and have counsel check it. The CSLB 2026 Law Book (p. 366, after B&P 7151.2, the \"home improvement contract\" definition) prints only this publisher cross-reference, not the sections: \"—See Civil Code Sections 1689.5, Home Solicitation Contract;1689.6, Cancellation of Home Solicitation Contract;1689.7, Form of Notice of Cancellation; 1689.8 Contract which provides for Lien; 1689.9, Exemptions: 1689.10, After Cancellation, Seller to Return Downpayment; 1689.11, Buyer to Return Goods; 1689.12, Invalidity of Waiver of Statute; 1689.13, Notice Not Required for Emergency Situations; 1689.14, Void Contracts, in Appendix.\" The catchlines are the publisher's, not statutory text, and the Appendix is not part of the 2026 PDF."
+    },
+    {
+      "id": "civ-1689-10",
+      "citation": "Cal. Civ. Code § 1689.10",
+      "title": "Seller's duties after cancellation (refund timing)",
+      "text": null,
+      "source_url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1689.10",
+      "retrieved": "2026-12-04",
+      "found": false,
+      "notes": "Not retrieved. https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1689.10 returned HTTP 403 (Cloudflare managed challenge, header cf-mitigated: challenge) on 2026-12-04, both with curl and with headless Chromium. Not printed in the CSLB 2026 Law Book (the official PDF used for the B&P text). No statutory text is reproduced here; get it from leginfo in a normal browser and have counsel check it. The CSLB 2026 Law Book (p. 366, after B&P 7151.2, the \"home improvement contract\" definition) prints only this publisher cross-reference, not the sections: \"—See Civil Code Sections 1689.5, Home Solicitation Contract;1689.6, Cancellation of Home Solicitation Contract;1689.7, Form of Notice of Cancellation; 1689.8 Contract which provides for Lien; 1689.9, Exemptions: 1689.10, After Cancellation, Seller to Return Downpayment; 1689.11, Buyer to Return Goods; 1689.12, Invalidity of Waiver of Statute; 1689.13, Notice Not Required for Emergency Situations; 1689.14, Void Contracts, in Appendix.\" The catchlines are the publisher's, not statutory text, and the Appendix is not part of the 2026 PDF."
+    },
+    {
+      "id": "civ-1689-11",
+      "citation": "Cal. Civ. Code § 1689.11",
+      "title": "Buyer's duties after cancellation (goods)",
+      "text": null,
+      "source_url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1689.11",
+      "retrieved": "2026-12-04",
+      "found": false,
+      "notes": "Not retrieved. https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1689.11 returned HTTP 403 (Cloudflare managed challenge, header cf-mitigated: challenge) on 2026-12-04, both with curl and with headless Chromium. Not printed in the CSLB 2026 Law Book (the official PDF used for the B&P text). No statutory text is reproduced here; get it from leginfo in a normal browser and have counsel check it. The CSLB 2026 Law Book (p. 366, after B&P 7151.2, the \"home improvement contract\" definition) prints only this publisher cross-reference, not the sections: \"—See Civil Code Sections 1689.5, Home Solicitation Contract;1689.6, Cancellation of Home Solicitation Contract;1689.7, Form of Notice of Cancellation; 1689.8 Contract which provides for Lien; 1689.9, Exemptions: 1689.10, After Cancellation, Seller to Return Downpayment; 1689.11, Buyer to Return Goods; 1689.12, Invalidity of Waiver of Statute; 1689.13, Notice Not Required for Emergency Situations; 1689.14, Void Contracts, in Appendix.\" The catchlines are the publisher's, not statutory text, and the Appendix is not part of the 2026 PDF."
+    },
+    {
+      "id": "civ-1689-12",
+      "citation": "Cal. Civ. Code § 1689.12",
+      "title": "Waiver of rights void",
+      "text": null,
+      "source_url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1689.12",
+      "retrieved": "2026-12-04",
+      "found": false,
+      "notes": "Not retrieved. https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1689.12 returned HTTP 403 (Cloudflare managed challenge, header cf-mitigated: challenge) on 2026-12-04, both with curl and with headless Chromium. Not printed in the CSLB 2026 Law Book (the official PDF used for the B&P text). No statutory text is reproduced here; get it from leginfo in a normal browser and have counsel check it. The CSLB 2026 Law Book (p. 366, after B&P 7151.2, the \"home improvement contract\" definition) prints only this publisher cross-reference, not the sections: \"—See Civil Code Sections 1689.5, Home Solicitation Contract;1689.6, Cancellation of Home Solicitation Contract;1689.7, Form of Notice of Cancellation; 1689.8 Contract which provides for Lien; 1689.9, Exemptions: 1689.10, After Cancellation, Seller to Return Downpayment; 1689.11, Buyer to Return Goods; 1689.12, Invalidity of Waiver of Statute; 1689.13, Notice Not Required for Emergency Situations; 1689.14, Void Contracts, in Appendix.\" The catchlines are the publisher's, not statutory text, and the Appendix is not part of the 2026 PDF."
+    },
+    {
+      "id": "civ-1689-13",
+      "citation": "Cal. Civ. Code § 1689.13",
+      "title": "Emergency repairs: buyer's written waiver of the right to cancel",
+      "text": null,
+      "source_url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1689.13",
+      "retrieved": "2026-12-04",
+      "found": false,
+      "notes": "Not retrieved. https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1689.13 returned HTTP 403 (Cloudflare managed challenge, header cf-mitigated: challenge) on 2026-12-04, both with curl and with headless Chromium. Not printed in the CSLB 2026 Law Book (the official PDF used for the B&P text). No statutory text is reproduced here; get it from leginfo in a normal browser and have counsel check it. The CSLB 2026 Law Book (p. 366, after B&P 7151.2, the \"home improvement contract\" definition) prints only this publisher cross-reference, not the sections: \"—See Civil Code Sections 1689.5, Home Solicitation Contract;1689.6, Cancellation of Home Solicitation Contract;1689.7, Form of Notice of Cancellation; 1689.8 Contract which provides for Lien; 1689.9, Exemptions: 1689.10, After Cancellation, Seller to Return Downpayment; 1689.11, Buyer to Return Goods; 1689.12, Invalidity of Waiver of Statute; 1689.13, Notice Not Required for Emergency Situations; 1689.14, Void Contracts, in Appendix.\" The catchlines are the publisher's, not statutory text, and the Appendix is not part of the 2026 PDF."
+    },
+    {
+      "id": "civ-1689-14",
+      "citation": "Cal. Civ. Code § 1689.14",
+      "title": "Void contracts / other remedies",
+      "text": null,
+      "source_url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1689.14",
+      "retrieved": "2026-12-04",
+      "found": false,
+      "notes": "Not retrieved. https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1689.14 returned HTTP 403 (Cloudflare managed challenge, header cf-mitigated: challenge) on 2026-12-04, both with curl and with headless Chromium. Not printed in the CSLB 2026 Law Book (the official PDF used for the B&P text). No statutory text is reproduced here; get it from leginfo in a normal browser and have counsel check it. The CSLB 2026 Law Book (p. 366, after B&P 7151.2, the \"home improvement contract\" definition) prints only this publisher cross-reference, not the sections: \"—See Civil Code Sections 1689.5, Home Solicitation Contract;1689.6, Cancellation of Home Solicitation Contract;1689.7, Form of Notice of Cancellation; 1689.8 Contract which provides for Lien; 1689.9, Exemptions: 1689.10, After Cancellation, Seller to Return Downpayment; 1689.11, Buyer to Return Goods; 1689.12, Invalidity of Waiver of Statute; 1689.13, Notice Not Required for Emergency Situations; 1689.14, Void Contracts, in Appendix.\" The catchlines are the publisher's, not statutory text, and the Appendix is not part of the 2026 PDF."
+    },
+    {
+      "id": "civ-1632",
+      "citation": "Cal. Civ. Code § 1632",
+      "title": "Contracts negotiated in Spanish, Chinese, Tagalog, Vietnamese or Korean: translation",
+      "text": null,
+      "source_url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1632",
+      "retrieved": "2026-12-04",
+      "found": false,
+      "notes": "Not retrieved. https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1632 returned HTTP 403 (Cloudflare managed challenge, header cf-mitigated: challenge) on 2026-12-04, both with curl and with headless Chromium. Not printed in the CSLB 2026 Law Book (the official PDF used for the B&P text). No statutory text is reproduced here; get it from leginfo in a normal browser and have counsel check it. The Law Book does print related B&P language rules, e.g. B&P 7159.10(d)(1) requires service and repair contracts to be \"written in the same language (for example Spanish) as principally used in the oral sales presentation\" (see ca-bp-contractors-2026.json); that is not Civ 1632."
+    },
+    {
+      "id": "civ-8132",
+      "citation": "Cal. Civ. Code § 8132",
+      "title": "Conditional waiver and release on progress payment (statutory form)",
+      "text": null,
+      "source_url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=8132",
+      "retrieved": "2026-12-04",
+      "found": false,
+      "notes": "Not retrieved. https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=8132 returned HTTP 403 (Cloudflare managed challenge, header cf-mitigated: challenge) on 2026-12-04, both with curl and with headless Chromium. Not printed in the CSLB 2026 Law Book (the official PDF used for the B&P text). No statutory text is reproduced here; get it from leginfo in a normal browser and have counsel check it. The 2026 Law Book contains no Civil Code 8132–8138 text (searched for the section numbers)."
+    },
+    {
+      "id": "civ-8134",
+      "citation": "Cal. Civ. Code § 8134",
+      "title": "Unconditional waiver and release on progress payment (statutory form)",
+      "text": null,
+      "source_url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=8134",
+      "retrieved": "2026-12-04",
+      "found": false,
+      "notes": "Not retrieved. https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=8134 returned HTTP 403 (Cloudflare managed challenge, header cf-mitigated: challenge) on 2026-12-04, both with curl and with headless Chromium. Not printed in the CSLB 2026 Law Book (the official PDF used for the B&P text). No statutory text is reproduced here; get it from leginfo in a normal browser and have counsel check it. The 2026 Law Book contains no Civil Code 8132–8138 text (searched for the section numbers)."
+    },
+    {
+      "id": "civ-8136",
+      "citation": "Cal. Civ. Code § 8136",
+      "title": "Conditional waiver and release on final payment (statutory form)",
+      "text": null,
+      "source_url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=8136",
+      "retrieved": "2026-12-04",
+      "found": false,
+      "notes": "Not retrieved. https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=8136 returned HTTP 403 (Cloudflare managed challenge, header cf-mitigated: challenge) on 2026-12-04, both with curl and with headless Chromium. Not printed in the CSLB 2026 Law Book (the official PDF used for the B&P text). No statutory text is reproduced here; get it from leginfo in a normal browser and have counsel check it. The 2026 Law Book contains no Civil Code 8132–8138 text (searched for the section numbers)."
+    },
+    {
+      "id": "civ-8138",
+      "citation": "Cal. Civ. Code § 8138",
+      "title": "Unconditional waiver and release on final payment (statutory form)",
+      "text": null,
+      "source_url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=8138",
+      "retrieved": "2026-12-04",
+      "found": false,
+      "notes": "Not retrieved. https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=8138 returned HTTP 403 (Cloudflare managed challenge, header cf-mitigated: challenge) on 2026-12-04, both with curl and with headless Chromium. Not printed in the CSLB 2026 Law Book (the official PDF used for the B&P text). No statutory text is reproduced here; get it from leginfo in a normal browser and have counsel check it. The 2026 Law Book contains no Civil Code 8132–8138 text (searched for the section numbers)."
+    },
+    {
+      "id": "civ-1633-7",
+      "citation": "Cal. Civ. Code § 1633.7",
+      "title": "UETA: legal recognition of electronic records and signatures",
+      "text": null,
+      "source_url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1633.7",
+      "retrieved": "2026-12-04",
+      "found": false,
+      "notes": "Not retrieved. https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1633.7 returned HTTP 403 (Cloudflare managed challenge, header cf-mitigated: challenge) on 2026-12-04, both with curl and with headless Chromium. Not printed in the CSLB 2026 Law Book (the official PDF used for the B&P text). No statutory text is reproduced here; get it from leginfo in a normal browser and have counsel check it."
+    },
+    {
+      "id": "civ-1633-8",
+      "citation": "Cal. Civ. Code § 1633.8",
+      "title": "UETA: providing information in electronic records; consumer copies",
+      "text": null,
+      "source_url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1633.8",
+      "retrieved": "2026-12-04",
+      "found": false,
+      "notes": "Not retrieved. https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1633.8 returned HTTP 403 (Cloudflare managed challenge, header cf-mitigated: challenge) on 2026-12-04, both with curl and with headless Chromium. Not printed in the CSLB 2026 Law Book (the official PDF used for the B&P text). No statutory text is reproduced here; get it from leginfo in a normal browser and have counsel check it."
+    },
+    {
+      "id": "civ-1798-81-5",
+      "citation": "Cal. Civ. Code § 1798.81.5",
+      "title": "Reasonable security procedures for personal information",
+      "text": null,
+      "source_url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1798.81.5",
+      "retrieved": "2026-12-04",
+      "found": false,
+      "notes": "Not retrieved. https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1798.81.5 returned HTTP 403 (Cloudflare managed challenge, header cf-mitigated: challenge) on 2026-12-04, both with curl and with headless Chromium. Not printed in the CSLB 2026 Law Book (the official PDF used for the B&P text). No statutory text is reproduced here; get it from leginfo in a normal browser and have counsel check it."
+    },
+    {
+      "id": "civ-1798-82",
+      "citation": "Cal. Civ. Code § 1798.82",
+      "title": "Data breach notification (person or business), as amended by SB 446",
+      "text": null,
+      "source_url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1798.82",
+      "retrieved": "2026-12-04",
+      "found": false,
+      "notes": "Not retrieved. https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1798.82 returned HTTP 403 (Cloudflare managed challenge, header cf-mitigated: challenge) on 2026-12-04, both with curl and with headless Chromium. Not printed in the CSLB 2026 Law Book (the official PDF used for the B&P text). No statutory text is reproduced here; get it from leginfo in a normal browser and have counsel check it. The SB 446 bill page (https://leginfo.legislature.ca.gov/faces/billTextClient.xhtml?bill_id=202520260SB446) also returned HTTP 403, so the enacted amendments, their effective date and the resident/AG deadlines were NOT read. Secondary source only (not statutory text): the Attorney General's page https://oag.ca.gov/privacy/databreach/reporting (HTTP 200, retrieved 2026-12-04) reads, verbatim: \"California law requires a business or state agency to notify any California resident whose unencrypted personal information, as defined, was acquired, or reasonably believed to have been acquired, by an unauthorized person. ( California Civil Code s. 1798.29(a) [agency] and California Civ. Code s. 1798.82(a) [person or business].) Any person or business that is required to issue a security breach notification to more than 500 California residents as a result of a single breach of the security system shall electronically submit a single sample copy of that security breach notification, excluding any personally identifiable information, to the Attorney General. ( California Civil Code s. 1798.29(e) [agency] and California Civ. Code s. 1798.82(f) [person or business].)\" That page does not state a resident-notice deadline or an AG-submission deadline, and does not mention SB 446. Required headings and contents were not found.",
+      "secondary_source": {
+        "url": "https://oag.ca.gov/privacy/databreach/reporting",
+        "retrieved": "2026-12-04",
+        "http_status": 200,
+        "is_statutory_text": false,
+        "text": "California law requires a business or state agency to notify any California resident whose unencrypted personal information, as defined, was acquired, or reasonably believed to have been acquired, by an unauthorized person. ( California Civil Code s. 1798.29(a) [agency] and California Civ. Code s. 1798.82(a) [person or business].) Any person or business that is required to issue a security breach notification to more than 500 California residents as a result of a single breach of the security system shall electronically submit a single sample copy of that security breach notification, excluding any personally identifiable information, to the Attorney General. ( California Civil Code s. 1798.29(e) [agency] and California Civ. Code s. 1798.82(f) [person or business].)"
+      }
+    },
+    {
+      "id": "pen-632",
+      "citation": "Cal. Penal Code § 632",
+      "title": "Eavesdropping on or recording confidential communications",
+      "text": null,
+      "source_url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=PEN&sectionNum=632",
+      "retrieved": "2026-12-04",
+      "found": false,
+      "notes": "Not retrieved. https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=PEN&sectionNum=632 returned HTTP 403 (Cloudflare managed challenge, header cf-mitigated: challenge) on 2026-12-04, both with curl and with headless Chromium. Not printed in the CSLB 2026 Law Book (the official PDF used for the B&P text). No statutory text is reproduced here; get it from leginfo in a normal browser and have counsel check it."
+    },
+    {
+      "id": "pen-632-7",
+      "citation": "Cal. Penal Code § 632.7",
+      "title": "Intercepting or recording cellular or cordless telephone communications",
+      "text": null,
+      "source_url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=PEN&sectionNum=632.7",
+      "retrieved": "2026-12-04",
+      "found": false,
+      "notes": "Not retrieved. https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=PEN&sectionNum=632.7 returned HTTP 403 (Cloudflare managed challenge, header cf-mitigated: challenge) on 2026-12-04, both with curl and with headless Chromium. Not printed in the CSLB 2026 Law Book (the official PDF used for the B&P text). No statutory text is reproduced here; get it from leginfo in a normal browser and have counsel check it."
+    }
+  ]
+}
