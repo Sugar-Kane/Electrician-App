@@ -1,32 +1,27 @@
-/** CT-MFA-001: who must use two-step sign-in, and when. */
+/** CT-MFA-001: two-step sign-in is optional; anyone who set it up is always asked for the code before money and admin actions. */
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { MFA_REQUIRED_FROM, mfaBlocks, mfaRequiredFor, mfaStep, readTotpCode } from "../lib/mfa-policy.ts";
+import { mfaBlocks, mfaRecommendedFor, mfaStep, readTotpCode } from "../lib/mfa-policy.ts";
 
-const before = new Date("2026-12-09T12:00:00Z");
-const after = new Date(MFA_REQUIRED_FROM);
+test("CT-MFA-001: recommended for owners, admins and platform staff, never required", () => {
+  assert.equal(mfaRecommendedFor({ role: "owner", platformAdmin: false }), true);
+  assert.equal(mfaRecommendedFor({ role: "admin", platformAdmin: false }), true);
+  assert.equal(mfaRecommendedFor({ role: "technician", platformAdmin: true }), true);
+  assert.equal(mfaRecommendedFor({ role: "technician", platformAdmin: false }), false);
 
-test("CT-MFA-001: owners, admins and platform staff must use two-step sign-in from the deadline; anyone set up is always asked", () => {
-  assert.equal(mfaRequiredFor({ role: "owner", platformAdmin: false }), true);
-  assert.equal(mfaRequiredFor({ role: "admin", platformAdmin: false }), true);
-  assert.equal(mfaRequiredFor({ role: "technician", platformAdmin: true }), true);
-  assert.equal(mfaRequiredFor({ role: "technician", platformAdmin: false }), false);
-
-  // Required, not set up: a reminder before the date, blocked from it.
-  assert.equal(mfaStep({ required: true, aal: "aal1", hasFactor: false, now: before }), "enroll_soon");
-  assert.equal(mfaStep({ required: true, aal: "aal1", hasFactor: false, now: after }), "enroll_now");
-  // Set up: the code is asked for every sign-in, whoever they are and whatever the date.
-  assert.equal(mfaStep({ required: true, aal: "aal1", hasFactor: true, now: before }), "verify");
-  assert.equal(mfaStep({ required: false, aal: "aal1", hasFactor: true, now: before }), "verify");
-  assert.equal(mfaStep({ required: true, aal: "aal2", hasFactor: true, now: after }), "none");
-  // Not required: nothing to do.
-  assert.equal(mfaStep({ required: false, aal: "aal1", hasFactor: false, now: after }), "none");
-
-  assert.equal(mfaBlocks("verify"), true);
-  assert.equal(mfaBlocks("enroll_now"), true);
-  assert.equal(mfaBlocks("enroll_soon"), false);
+  // Not set up: a reminder at most, and nothing is blocked.
+  assert.equal(mfaStep({ recommended: true, aal: "aal1", hasFactor: false }), "recommend");
+  assert.equal(mfaStep({ recommended: false, aal: "aal1", hasFactor: false }), "none");
+  assert.equal(mfaBlocks("recommend"), false);
   assert.equal(mfaBlocks("none"), false);
+});
+
+test("CT-MFA-001: anyone who set it up enters the code before money and admin actions", () => {
+  assert.equal(mfaStep({ recommended: true, aal: "aal1", hasFactor: true }), "verify");
+  assert.equal(mfaStep({ recommended: false, aal: "aal1", hasFactor: true }), "verify");
+  assert.equal(mfaStep({ recommended: true, aal: "aal2", hasFactor: true }), "none");
+  assert.equal(mfaBlocks("verify"), true);
 });
 
 test("CT-MFA-001: a code is exactly six digits", () => {

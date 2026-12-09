@@ -120,7 +120,7 @@ Documents: `docs/security/INCIDENT-RESPONSE-PLAN.md` and `compliance/templates/b
    - **Question:** Are these correct as of 2026?
 2. **Notice of Data Breach template.** It uses the statutory headings, and the definitions of personal information and encryption follow our reading. Please review the template text.
 3. **Service provider vs. data owner.** Volteira treats itself as a service provider for the tenants' customer data. The tenant notifies its customers; Volteira notifies its own users. **Question:** Should this allocation go in tenant terms? (There's no tenant agreement or DPA yet.)
-4. **Two-step sign-in.** It's required for owners, admins and platform staff from 2026-12-10. This is a security control, not a legal rule; it's listed for awareness only.
+4. **Two-step sign-in.** It's optional and recommended for owners, admins and platform staff. The 2026-12-10 requirement was removed on 2026-12-09. This is a security control, not a legal rule; it's listed for awareness only.
 
 ---
 
@@ -172,7 +172,7 @@ No Civil Code or Penal Code text has been read: leginfo blocked automated access
 | C1 Breach clocks | Open | Civ 1798.82 (unread) | **New:** incident tracking in the support console computes the register's clocks, marked unverified | `breach-clocks.ts`, `/admin/incidents`; CT-BREACH-001 | Verify the periods and SB 446 |
 | C2 Notice template | Open | Civ 1798.82(d) (unread) | Unchanged | `compliance/templates/breach/` | Statutory headings |
 | C3 Service provider vs. owner | Proposed allocation drafted | CCPA service-provider terms [verify] | **New:** draft DPA and Terms, marked drafts for counsel, with acceptance tracking (nothing published) | `docs/legal/drafts/`, `platform_agreements` | Your review before anything is published |
-| C4 Two-step sign-in | n/a (security control) | n/a | Unchanged; also required for the data export | `mfa-policy.ts` | n/a |
+| C4 Two-step sign-in | n/a (security control) | n/a | Optional since 2026-12-09 (deadline removed); anyone who set it up enters the code before money actions and the data export | `mfa-policy.ts` | n/a |
 | D Records | Change from blanket no-delete to retention plus legal holds | Policy (periods proposed) | **New:** contracts kept 10 years, money records 7 years; legal holds; privacy deletion that anonymizes in place; owner data export | `20261204040000`, `20261204070000`, PRIVACY-AND-RETENTION.md | The retention periods; recordkeeping statutes not yet read |
 
 ### Not yet built: status

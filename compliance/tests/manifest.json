@@ -324,7 +324,7 @@
       "requirements": [
         "SEC-001-002"
       ],
-      "what": "Owners, admins and platform staff must use two-step sign-in from 2026-12-10; anyone set up is always asked for the code"
+      "what": "Two-step sign-in is optional (recommended for owners, admins and platform staff) and never blocks for not being set up; anyone who set it up is always asked for the code before money and admin actions"
     },
     {
       "id": "CT-LICENSE-001",

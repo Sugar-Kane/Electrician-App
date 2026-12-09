@@ -184,11 +184,11 @@ export const RULES: readonly Rule[] = [
     jurisdiction: "platform",
     authority: "Volteira security policy (compliance SEC-001-002)",
     sourceUrl: "docs/security/MFA.md",
-    effectiveFrom: "2026-12-10",
+    effectiveFrom: "2026-12-09",
     version: "1",
     verification: "policy",
     kind: "policy",
-    explain: "Owners, admins and platform staff finish two-step sign-in before money and admin actions.",
+    explain: "Two-step sign-in is optional (recommended for owners and admins). Anyone who has set it up enters their code before money and admin actions.",
     actions: ["billing_change", "request_payment", "send_invoice"],
     tests: ["CT-MFA-001"],
     check(action, facts) {
