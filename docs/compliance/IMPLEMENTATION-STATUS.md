@@ -12,7 +12,7 @@ Updated 2026-12-04. "Done" means the code is merged or in the open PR and its te
 | Cancellation-period payments and work (§14) | Blanket hold today | `private.job_cancellation_hold` | PR 3 narrows it to the verified rule |
 | Records kept, retention, legal holds (§29) | In PR 5 | `private.keep_financial_record`, `legal_holds`, Settings → Records | Retention periods are proposed policy for counsel; no automatic purge. See PRIVACY-AND-RETENTION.md |
 | SMS opt-out (§§24–25) | Merged (#310); number-level suppression and wrong numbers in PR 4 | `messaging-rules.ts`, `twilio.ts` `sendSms`, `guard_consent_opt_out` | No hard consent requirement (owner decision: keep for counsel). See MESSAGING-COMPLIANCE.md |
-| MFA (§31) | Merged (#310) | `mfa-policy.ts` | Enforced from 2026-12-10 |
+| MFA (§31) | Merged (#310) | `mfa-policy.ts` | Optional, recommended for owners and admins (deadline removed 2026-12-09) |
 | Classification, emergency, disaster, HIS, lien releases, translations | Not started | — | PRs 2–3, after the research session lands |
 | Breach incident workflow (§26) | In PR | `/admin/incidents`, `security_incidents`, `breach-clocks.ts` | Deadlines from the register; 1798.82 text not yet read, so marked unverified |
 | Tenant agreements (§27) | In PR: drafts for counsel, acceptance tracking (nothing published) | `docs/legal/drafts/`, `platform_agreements`, Settings → Volteira agreements | Publishing a version needs counsel's approval and a migration |

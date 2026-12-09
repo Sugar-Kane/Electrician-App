@@ -91,7 +91,7 @@ See [COUNSEL-REVIEW-ITEMS.md](COUNSEL-REVIEW-ITEMS.md): 19 items, 10 of them blo
 
 ## 13. Production deployment considerations
 See [PRODUCTION-READINESS.md](PRODUCTION-READINESS.md):
-- two-step sign-in from 2026-12-10;
+- two-step sign-in is optional and recommended (the 2026-12-10 deadline was removed on 2026-12-09);
 - counsel review before publishing agreements;
 - reading the Civil Code;
 - a click-through of the new screens.

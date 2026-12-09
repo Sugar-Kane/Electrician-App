@@ -15,7 +15,7 @@ Updated 2026-12-04. This is about readiness to run the software, not a statement
 ## Before relying on it
 1. **Counsel review:** the items in [COUNSEL-REVIEW-ITEMS.md](COUNSEL-REVIEW-ITEMS.md). The cancellation hold, breach clocks and retention periods are proposals until then.
 2. **Read the Civil Code** from leginfo in a browser and add it to `compliance/legal-text/ca-civil-code-2026.json`.
-3. **Two-step sign-in** is enforced from 2026-12-10. Make sure every owner and admin has set it up before then.
+3. **Two-step sign-in** is optional. Owners and admins see a reminder until they turn it on.
 4. **Click through the new screens on the preview** at phone size: Records and legal holds, Volteira agreements, the erase control, the incident console, and the customer document links.
 5. **Publish agreements only after approval.** A migration flips the version to `published`; owners then see one acceptance prompt.
 

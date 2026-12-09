@@ -51,7 +51,7 @@ From least to most restrictive. The engine returns the most restrictive one any 
 | CA-HIC-CANCELLATION-PERIOD | Civ 1689.6, 1689.7, 1689.10; B&P 7159(e)(6) | pending | request/take payment, start work | BLOCK while the buyer may cancel or after cancellation. To be narrowed to what the verified law requires (PR 3). |
 | CA-HIC-SIGN-BEFORE-WORK | B&P 7159(d) | verified; enforced as **policy** | start work | REQUIRE_INFORMATION, then ALLOW_WITH_INFORMATION once acknowledged; recorded in activity. Adam chose warn-and-record (2026-12-04) over a block. |
 | US-TCPA-REVOCATION | 47 CFR 64.1200(a)(10) | verified (eCFR 2026-12-02) | send text | BLOCK after any opt-out, on this record or any record with the same number |
-| PLATFORM-MFA | Volteira security policy | policy | billing change, request payment, send invoice | BLOCK until two-step sign-in is finished (enforced from 2026-12-10) |
+| PLATFORM-MFA | Volteira security policy | policy | billing change, request payment, send invoice | Optional; BLOCK only until someone who set it up enters their code |
 
 Each rule records `jurisdiction`, `authority`, `sourceUrl`, `effectiveFrom`, `version`, `verification` (verified · pending · counsel · policy), `kind` (statute · policy), a plain explanation and the tests that cover it. CT-ENGINE-001 fails if a rule is missing any of these.
 

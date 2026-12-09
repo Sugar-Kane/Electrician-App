@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Two-step sign-in | Volteira" };
 
-/** Two-step sign-in (SEC-001-002): offered to everyone, required for owners and admins from the deadline. */
+/** Two-step sign-in (SEC-001-002): optional for everyone, recommended for owners and admins. */
 export default async function SecuritySettingsPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const { next } = await searchParams;
   const supabase = await createClient();
