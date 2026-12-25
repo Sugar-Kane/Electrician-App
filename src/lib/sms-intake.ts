@@ -89,6 +89,11 @@ export type IntakeContext = {
   /** The same fee in cents, for anything that has to charge it. */
   diagnosticFeeCents: number;
   serviceArea: string;
+  /**
+   * The counties the business serves, when it lists them: `serviceArea` then
+   * names them, and nothing is booked anywhere else.
+   */
+  serviceCounties?: string[];
   /** The business's own clock, so nobody has to guess what "today" means. */
   nowLabel: string;
   /** Appended to the first reply in a thread only. */
@@ -421,6 +426,26 @@ export function composeReply(
   const suffix = context.isFirstReply ? phrasesFor(language).optOut : "";
   const room = REPLY_LIMIT - suffix.length;
   return `${trimmed.length > room ? `${trimmed.slice(0, room - 1).trimEnd()}…` : trimmed}${suffix}`;
+}
+
+/**
+ * A time offered or booked at an address the business does not serve, turned
+ * into a question instead: nothing is held and no payment link goes out. The
+ * customer is offered a callback, which their "yes" then files through
+ * request_callback like any other.
+ */
+export function outsideAreaAction(action: IntakeAction, context: IntakeContext): IntakeAction {
+  return {
+    language: action.language,
+    languageChanged: action.languageChanged,
+    kind: "ask",
+    missing: [],
+    reply: composeReply(
+      phrasesFor(action.language).outsideArea(context.businessName, context.serviceArea),
+      context,
+      action.language,
+    ),
+  };
 }
 
 /**

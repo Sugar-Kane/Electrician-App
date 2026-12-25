@@ -666,6 +666,21 @@ export function checkSpokenAddress(input: {
 }
 
 /**
+ * An address the map puts outside the counties the business serves.
+ *
+ * Refused before anything is written, while the caller is still on the line,
+ * so the model can offer the callback the owner wants for them instead of a
+ * visit nobody will drive to.
+ */
+export function outsideAreaText(input: { county: string; businessName: string; serviceArea: string }): string {
+  return (
+    `NOT BOOKED. The map puts this address in ${input.county}, and ${input.businessName} only serves ${input.serviceArea}, so no visit can be booked there. ` +
+    `Tell the caller kindly that ${input.businessName} only works in ${input.serviceArea}, and offer to have someone from the team call them back; if they want that, use request_callback. ` +
+    `If they meant a different address, ask for it and use that instead.`
+  );
+}
+
+/**
  * How the fee is first brought up: the offer to come out first, then the
  * deposit, then what it buys, then the question. In that order, so the price
  * is never the first thing a caller hears.

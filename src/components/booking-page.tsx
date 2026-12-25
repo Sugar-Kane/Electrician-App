@@ -11,6 +11,8 @@ import { PublicBookingFlow } from "@/components/public-booking-flow";
 import { brandTheme } from "@/lib/branding";
 import { logoUrl } from "@/lib/branding-storage";
 import type { PublicBookingPage, PublicBookingSlot } from "@/lib/public-booking";
+import { countyAreaLabel } from "@/lib/service-county";
+import { stateName } from "@/lib/us-states";
 
 /**
  * The booking page, wherever it is reached from.
@@ -121,7 +123,9 @@ export function BookingPage({
                 {
                   icon: MapPinned,
                   title: "Service-area checked",
-                  body: `Automatic booking is available within ${bookingPage.automatic_booking_radius_miles} miles of ${bookingPage.base_city}.`,
+                  body: bookingPage.service_counties.length
+                    ? `Automatic booking is available for addresses in ${countyAreaLabel(bookingPage.service_counties, stateName(bookingPage.base_state))}.`
+                    : `Automatic booking is available within ${bookingPage.automatic_booking_radius_miles} miles of ${bookingPage.base_city}.`,
                 },
               ].map((item) => (
                 <div key={item.title} className="rounded-control border border-line bg-white/[0.03] p-4">

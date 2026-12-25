@@ -23,6 +23,7 @@ import {
   slotList,
   unreachableCaller,
   checkSpokenAddress,
+  outsideAreaText,
 } from "@/lib/booking-tool-rules";
 import {
   resendBookingLink,
@@ -38,6 +39,7 @@ import {
 import { geocodeAddress, isGeocodingConfigured } from "@/lib/geocoding";
 import { type ToolResult } from "@/lib/mcp-protocol";
 import { type McpSession } from "@/lib/mcp-session-token";
+import { checkServiceCounty } from "@/lib/service-county";
 import { decideIntakeAction } from "@/lib/sms-intake";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { recordActivity } from "@/lib/activity";
@@ -256,7 +258,7 @@ export async function runBookingTool(input: {
   // First thing on every call, so it answers before any schedule is loaded.
   if (input.name === "look_up_caller") return lookUpCaller(input);
 
-  const { context, timeZone, owner, organizationSlug, diagnosticMinutes, baseState } =
+  const { context, timeZone, owner, organizationSlug, diagnosticMinutes, baseState, serviceCounties } =
     await loadIntakeContext({
     database: input.database,
     organizationId: input.session.organizationId,
@@ -307,6 +309,23 @@ export async function runBookingTool(input: {
       if (check.kind === "ask") return { isError: true, text: check.text };
       if (check.kind === "fill") {
         input = { ...input, args: { ...input.args, postal_code: check.postalCode } };
+      }
+
+      // A business that serves only some counties: an address the map puts in
+      // another one is refused here, before anything is written. A lookup that
+      // failed, or named no county, changes nothing.
+      if (serviceCounties.length && answer.kind === "placed") {
+        const area = checkServiceCounty({ counties: serviceCounties, foundCounty: answer.county });
+        if (area.kind === "outside") {
+          return {
+            isError: true,
+            text: outsideAreaText({
+              county: area.county,
+              businessName: context.businessName,
+              serviceArea: context.serviceArea,
+            }),
+          };
+        }
       }
     }
   }

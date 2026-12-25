@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { Json } from "@/lib/database.types";
+import { readServiceCounties } from "@/lib/service-county";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { createPublicClient } from "@/lib/supabase/public";
 
@@ -26,7 +27,15 @@ export type PublicBookingPage = {
   logo_path: string | null;
   /** Empty until the tenant picks one; the page falls back to the product's. */
   brand_color: string | null;
+  /**
+   * The counties the business serves, when it lists any (service-county.ts).
+   * Empty means the automatic booking radius decides.
+   */
+  service_counties: string[];
 };
+
+/** A row as the public booking-page functions return it. */
+type BookingPageRow = Omit<PublicBookingPage, "service_counties">;
 
 export type PublicBookingSlot = {
   slot_start: string;
@@ -56,7 +65,22 @@ export async function getPublicBookingPage(slug: string) {
   });
 
   if (error) return null;
-  return ((data as PublicBookingPage[] | null)?.[0] ?? null);
+  const row = (data as BookingPageRow[] | null)?.[0] ?? null;
+  if (!row) return null;
+
+  /*
+   * Read here, on the server, rather than added to the public function: its
+   * columns are fixed, and widening them means dropping and recreating it for
+   * every caller. The page says the counties out loud, so nothing is revealed
+   * that the page itself does not show.
+   */
+  const { data: settings } = await getSupabaseAdmin()
+    .from("service_settings")
+    .select("service_counties")
+    .eq("organization_id", row.organization_id)
+    .maybeSingle();
+
+  return { ...row, service_counties: readServiceCounties(settings?.service_counties) } satisfies PublicBookingPage;
 }
 
 /**
@@ -79,7 +103,7 @@ export async function getBookingPageByHost(host: string) {
   });
 
   if (error) return null;
-  return ((data as PublicBookingPage[] | null)?.[0] ?? null);
+  return ((data as BookingPageRow[] | null)?.[0] ?? null);
 }
 
 export async function getPublicBookingSlots(slug: string, days = 21) {

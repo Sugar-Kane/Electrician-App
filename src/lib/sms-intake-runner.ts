@@ -19,12 +19,15 @@ import {
   recordDetectedLanguage,
   slotLabel,
 } from "@/lib/intake-shared";
+import { checkAddressCounty } from "@/lib/service-area";
 import {
   buildIntakeSystemPrompt,
   decideIntakeAction,
+  outsideAreaAction,
   splitName,
   photoInvitation,
   type IntakeAction,
+  type IntakeDecision,
 } from "@/lib/sms-intake";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { sendSms } from "@/lib/twilio";
@@ -47,6 +50,12 @@ export type IntakeOutcome =
 
 function text(value: unknown): string {
   return typeof value === "string" ? value : "";
+}
+
+/** The service address as the model read it from the thread, for a time it is about to offer. */
+function spokenAddress(decision: IntakeDecision | null) {
+  const said = (key: string) => text(decision?.input[key]).trim();
+  return { line1: said("address_line_1"), city: said("city"), postalCode: said("postal_code") };
 }
 
 const MAX_HISTORY_TURNS = 20;
@@ -88,6 +97,8 @@ export async function handleInboundText(input: {
       owner,
       organizationSlug,
       diagnosticMinutes,
+      baseState,
+      serviceCounties,
     } = await loadIntakeContext({
       database,
       organizationId: input.organizationId,
@@ -173,7 +184,18 @@ export async function handleInboundText(input: {
       if (newer && newer.length > 0) return { handled: false, reason: "A newer message is being answered." };
     }
 
-    const action = decideIntakeAction({ decision, customerText: input.body, context });
+    let action = decideIntakeAction({ decision, customerText: input.body, context });
+
+    // A business that serves only some counties: a time offered or booked at
+    // an address the map puts in another one becomes an offer to call them
+    // back, before anything is held or a payment link goes out. The prompt
+    // already says so; this is for the reply that did not listen. A lookup
+    // that failed, or named no county, changes nothing.
+    if (serviceCounties.length && (action.kind === "propose" || action.kind === "book")) {
+      const address = action.kind === "book" ? action.address : spokenAddress(decision);
+      const area = await checkAddressCounty({ ...address, state: baseState, counties: serviceCounties });
+      if (area.kind === "outside") action = outsideAreaAction(action, context);
+    }
 
     await Promise.all([
       recordExtractedName(database, input.customerId, action),

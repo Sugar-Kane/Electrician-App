@@ -28,7 +28,7 @@ A field-first business operating system for small electrical contractors. The in
 - Authenticated onboarding guard so new owners complete setup before entering the real dashboard
 - Pilot service settings for diagnostic, emergency, after-hours, cancellation, travel, and scheduling rules
 - Public mobile booking page with deterministic adaptive safety screening
-- Service-area checks, technician capacity, scheduled-job conflicts, and blackout-aware arrival windows
+- Service-area checks (a radius around the business, or the counties it serves, checked against Google's map on calls, texts and the website), technician capacity, scheduled-job conflicts, and blackout-aware arrival windows
 - Stripe test checkout for paid diagnostics with idempotent customer, property, job, and payment creation
 - Signed Stripe webhook plus success-page fulfillment fallback
 - Standard business → customer → property → job document hierarchy
