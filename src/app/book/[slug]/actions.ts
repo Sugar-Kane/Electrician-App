@@ -15,7 +15,7 @@ import {
   releaseBookingCheckoutSetup,
 } from "@/lib/public-booking";
 import { readyPaymentAccount } from "@/lib/stripe-connect";
-import { checkServiceArea } from "@/lib/service-area";
+import { checkAddressCounty, checkServiceArea, countyServiceArea } from "@/lib/service-area";
 import { smsConsentRecord } from "@/lib/sms-consent";
 import { createPublicClient, getMessagingBusinessName } from "@/lib/supabase/public";
 
@@ -130,11 +130,24 @@ export async function startPublicBooking(
     };
   }
 
-  const serviceArea = await checkServiceArea(
-    bookingPage.base_postal_code,
-    postalCode,
-    bookingPage.automatic_booking_radius_miles,
-  );
+  // A business that lists counties books only addresses the map puts in one
+  // of them; anything else, or an address the map could not place, reaches the
+  // business as a callback. One that lists none keeps its radius.
+  const serviceArea = bookingPage.service_counties.length
+    ? countyServiceArea(
+        await checkAddressCounty({
+          line1: addressLine1,
+          city,
+          state,
+          postalCode,
+          counties: bookingPage.service_counties,
+        }),
+      )
+    : await checkServiceArea(
+        bookingPage.base_postal_code,
+        postalCode,
+        bookingPage.automatic_booking_radius_miles,
+      );
   // A paid visit needs the business's own Stripe account ready to take the
   // deposit. Without one, the request still reaches the business, as a
   // callback, rather than the customer being turned away.

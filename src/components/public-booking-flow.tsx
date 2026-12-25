@@ -32,6 +32,8 @@ import {
   type SafetyAnswerMap,
 } from "@/lib/booking-safety";
 import type { PublicBookingPage, PublicBookingSlot } from "@/lib/public-booking";
+import { countyAreaLabel } from "@/lib/service-county";
+import { stateName } from "@/lib/us-states";
 import { smsConsentDisclosure } from "@/lib/sms-consent";
 import { Banner } from "@/components/ui/banner";
 
@@ -378,7 +380,9 @@ export function PublicBookingFlow({
             <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-brand">Step 3</p>
             <h2 className="mt-2 text-2xl font-semibold tracking-tight text-white">Where should we send the electrician?</h2>
             <p className="mt-2 text-sm leading-6 text-ink-muted">
-              Addresses inside {bookingPage.automatic_booking_radius_miles} miles of {bookingPage.base_city}, {bookingPage.base_state} can book automatically.
+              {bookingPage.service_counties.length
+                ? `Addresses in ${countyAreaLabel(bookingPage.service_counties, stateName(bookingPage.base_state))} can book automatically.`
+                : `Addresses inside ${bookingPage.automatic_booking_radius_miles} miles of ${bookingPage.base_city}, ${bookingPage.base_state} can book automatically.`}
             </p>
 
             <div className="mt-5 grid gap-4 sm:grid-cols-2">

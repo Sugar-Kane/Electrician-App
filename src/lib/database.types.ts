@@ -641,6 +641,7 @@ export type Database = {
           operational_buffer_minutes: number
           organization_id: string
           payment_required_to_confirm: boolean
+          service_counties: string[]
           standard_pricing_radius_miles: number
           updated_at: string
         }
@@ -660,6 +661,7 @@ export type Database = {
           operational_buffer_minutes?: number
           organization_id: string
           payment_required_to_confirm?: boolean
+          service_counties?: string[]
           standard_pricing_radius_miles?: number
           updated_at?: string
         }
@@ -679,6 +681,7 @@ export type Database = {
           operational_buffer_minutes?: number
           organization_id?: string
           payment_required_to_confirm?: boolean
+          service_counties?: string[]
           standard_pricing_radius_miles?: number
           updated_at?: string
         }

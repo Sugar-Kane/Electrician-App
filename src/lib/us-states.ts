@@ -73,3 +73,9 @@ const CODES = new Set(US_STATES.map((state) => state.code));
 export function isUsStateCode(value: string): boolean {
   return CODES.has(value);
 }
+
+/** "California" for "CA" or "ca"; anything that is not a code comes back as it was. */
+export function stateName(code: string): string {
+  const upper = code.trim().toUpperCase();
+  return US_STATES.find((state) => state.code === upper)?.name ?? code.trim();
+}

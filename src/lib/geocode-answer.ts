@@ -31,6 +31,8 @@ export type GeocodeAnswer =
       /** The town and ZIP as Google has them, when its answer names them. */
       city?: string;
       postalCode?: string;
+      /** The county, as Google writes it ("Orange County"), for a business that serves only some. */
+      county?: string;
     }
   /** This address: somebody should check it. Other addresses may be fine. */
   | { kind: "missed"; reason: string }
@@ -201,6 +203,7 @@ export function readGeocodeAnswer(
     const city =
       part("locality") || part("postal_town") || part("sublocality_level_1") || part("administrative_area_level_3");
     const postalCode = part("postal_code");
+    const county = part("administrative_area_level_2");
 
     return {
       kind: "placed",
@@ -208,6 +211,7 @@ export function readGeocodeAnswer(
       formatted,
       ...(city ? { city } : {}),
       ...(postalCode ? { postalCode } : {}),
+      ...(county ? { county } : {}),
     };
   }
 

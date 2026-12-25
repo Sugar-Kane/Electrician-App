@@ -16,10 +16,12 @@ import {
 } from "@/lib/diagnostic-visit";
 import { localeFor } from "@/lib/intake-phrases";
 import { nowLabel, slotLabel } from "@/lib/schedule-labels";
+import { countyAreaLabel, readServiceCounties } from "@/lib/service-county";
 import { type IntakeAction, type IntakeContext, type OfferedSlot } from "@/lib/sms-intake";
 import { readyPaymentAccount } from "@/lib/stripe-connect";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { DEFAULT_TIMEZONE } from "@/lib/timezones";
+import { stateName } from "@/lib/us-states";
 import { RECEPTIONIST_NAME } from "@/lib/voice-intake";
 import { websiteIntakeTurn } from "@/lib/website-intake";
 
@@ -167,6 +169,11 @@ export type LoadedContext = {
   organizationSlug: string;
   /** The state the business works in, for looking up an address said without one. */
   baseState: string;
+  /**
+   * The counties this business serves, when it lists any. Empty means its
+   * radius is the service area, and no address is checked against a county.
+   */
+  serviceCounties: string[];
   diagnosticMinutes: number;
   messagingServiceSid: string;
   /** Where this business wants to hear about a booking. */
@@ -201,7 +208,7 @@ export async function loadIntakeContext(input: {
       .maybeSingle(),
     database
       .from("service_settings")
-      .select("diagnostic_fee_cents, diagnostic_minutes, automatic_booking_radius_miles")
+      .select("diagnostic_fee_cents, diagnostic_minutes, automatic_booking_radius_miles, service_counties")
       .eq("organization_id", organizationId)
       .maybeSingle(),
     database
@@ -213,6 +220,15 @@ export async function loadIntakeContext(input: {
 
   const timeZone = text(organization?.timezone) || DEFAULT_TIMEZONE;
   const slug = text(organization?.slug);
+  const baseState = text(organization?.base_state);
+
+  // A business that lists counties serves those and nowhere else: the prompt
+  // names them and the booking checks hold every address to them. One that
+  // lists none keeps the radius around its address, as before.
+  const serviceCounties = readServiceCounties(settings?.service_counties);
+  const serviceArea = serviceCounties.length
+    ? countyAreaLabel(serviceCounties, stateName(baseState))
+    : `${settings?.automatic_booking_radius_miles ?? 50} miles of ${[text(organization?.base_city), baseState].filter(Boolean).join(", ") || "the shop"}`;
 
   const nowIso = new Date().toISOString();
 
@@ -265,7 +281,8 @@ export async function loadIntakeContext(input: {
   return {
     timeZone,
     organizationSlug: slug,
-    baseState: text(organization?.base_state),
+    baseState,
+    serviceCounties,
     diagnosticMinutes:
       typeof settings?.diagnostic_minutes === "number"
         ? settings.diagnostic_minutes
@@ -293,7 +310,8 @@ export async function loadIntakeContext(input: {
         typeof settings?.diagnostic_fee_cents === "number"
           ? settings.diagnostic_fee_cents
           : DEFAULT_DIAGNOSTIC_FEE_CENTS,
-      serviceArea: `${settings?.automatic_booking_radius_miles ?? 50} miles of ${[text(organization?.base_city), text(organization?.base_state)].filter(Boolean).join(", ") || "the shop"}`,
+      serviceArea,
+      serviceCounties,
       nowLabel: nowLabel(nowIso, timeZone),
       isFirstReply: input.isFirstReply,
       language: readLanguage(input.language),

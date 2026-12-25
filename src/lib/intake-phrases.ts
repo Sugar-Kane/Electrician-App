@@ -48,6 +48,11 @@ export type IntakePhrases = {
   noOpening: (business: string) => string;
   booked: (business: string, slotLabel: string, phone: string) => string;
   messageTaken: (business: string) => string;
+  /**
+   * An address outside the counties the business serves: nothing is booked,
+   * and a callback is offered instead.
+   */
+  outsideArea: (business: string, area: string) => string;
   /** Appended to the first reply in a thread. Keeps the literal word STOP. */
   optOut: string;
   /** The five intake questions, keyed as `INTAKE_QUESTIONS` keys them. */
@@ -92,6 +97,8 @@ const EN: IntakePhrases = {
   booked: (business, slotLabel, phone) =>
     `${business}: booked for ${slotLabel}. We will text when the technician is on the way. Questions? ${phone}`,
   messageTaken: (business) => `${business}: thanks — we have your message and will call you back.`,
+  outsideArea: (business, area) =>
+    `${business}: thanks! We only serve ${area}, so we can't book a visit at that address. Would you like someone from our team to call you?`,
   optOut: " Reply STOP to opt out.",
   questions: {
     scope: "Is this affecting the whole house, one room, or a single outlet or fixture?",
@@ -150,6 +157,8 @@ const ES: IntakePhrases = {
   booked: (business, slotLabel, phone) =>
     `${business}: reservado para ${slotLabel}. Le avisamos por mensaje cuando el técnico vaya en camino. ¿Preguntas? ${phone}`,
   messageTaken: (business) => `${business}: gracias, recibimos su mensaje y le llamamos.`,
+  outsideArea: (business, area) =>
+    `${business}: ¡gracias! Solo damos servicio en ${area}, así que no podemos agendar una visita en esa dirección. ¿Le gustaría que alguien de nuestro equipo le llame?`,
   optOut: " Responda STOP para no recibir más mensajes.",
   questions: {
     scope: "¿Esto afecta toda la casa, un solo cuarto, o un solo enchufe o lámpara?",

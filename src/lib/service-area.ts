@@ -1,5 +1,8 @@
 import "server-only";
 
+import { geocodeAddress, isGeocodingConfigured } from "@/lib/geocoding";
+import { checkServiceCounty, type CountyCheck } from "@/lib/service-county";
+
 type ZipCoordinates = { latitude: number; longitude: number };
 
 export type ServiceAreaResult = {
@@ -67,5 +70,47 @@ export async function checkServiceArea(
   return {
     status: distanceMiles <= radiusMiles ? "inside" : "outside",
     distanceMiles,
+  };
+}
+
+/**
+ * Whether an address is in one of the counties a business serves, by Google's
+ * map (service-county.ts).
+ *
+ * "unverified" when address lookups are not set up, Google could not place
+ * the address, or it named no county. What the caller does with that is its
+ * own decision: a text booking goes ahead, a website booking becomes a
+ * callback, exactly as an unverified radius always has.
+ */
+export async function checkAddressCounty(input: {
+  line1: string;
+  city: string;
+  state: string;
+  postalCode?: string;
+  counties: string[];
+  timeoutMs?: number;
+}): Promise<CountyCheck> {
+  const line1 = input.line1.trim();
+  const city = input.city.trim();
+  if (!isGeocodingConfigured() || !line1 || !city) return { kind: "unverified" };
+
+  const answer = await geocodeAddress(
+    [line1, city, [input.state.trim(), (input.postalCode ?? "").trim()].filter(Boolean).join(" ")]
+      .filter(Boolean)
+      .join(", "),
+    input.state.trim() || null,
+    input.timeoutMs,
+  );
+  if (answer.kind !== "placed") return { kind: "unverified" };
+  return checkServiceCounty({ counties: input.counties, foundCounty: answer.county });
+}
+
+/** A county check in the shape the website's booking request stores. */
+export function countyServiceArea(check: CountyCheck): ServiceAreaResult {
+  return {
+    status: check.kind,
+    // Counties are not a distance, and a distance from the shop would read as
+    // the reason a request was or was not booked.
+    distanceMiles: null,
   };
 }

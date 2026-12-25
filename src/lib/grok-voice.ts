@@ -236,6 +236,13 @@ export function buildRealtimeInstructions(context: IntakeContext, callback?: Cal
       : `- Always close with a real goodbye in the caller's current language: thank them by name if you have it, say what will happen next, and thank them for calling ${context.businessName}. Only then end the call.`,
     "",
     "Rules:",
+    // Only for a business that names its counties: a radius is a distance the
+    // model cannot measure, so it is left to the owner as it always was.
+    ...(context.serviceCounties?.length
+      ? [
+          `- ${context.businessName} only works in ${context.serviceArea}. A visit anywhere else cannot be booked: say kindly that ${context.businessName} only serves ${context.serviceArea}, book nothing, and offer to have someone from the team call them back (request_callback). book_visit refuses an address outside the area.`,
+        ]
+      : []),
     `- The diagnostic visit costs ${context.diagnosticFee}. Never quote any other price and never estimate a repair cost.`,
     `- As soon as the caller says what they need, before any intake questions, say these four things in this order, warmly and in your own voice, without skipping the first: ${feeUpFront(context.diagnosticFee)} Only start the intake questions once they say yes. If they say no or want to think about it, answer their questions and close politely.`,
     "- Don't repeat the full fee explanation later in the call; when they accept a window, a short reminder of the fee is enough.",
@@ -328,7 +335,8 @@ export function buildSessionUpdate(input: {
       turn_detection: { type: "server_vad" },
       keyterms: buildKeyterms({
         businessName: input.context.businessName,
-        serviceAreaTowns: input.serviceAreaTowns,
+        // The counties a business serves are words a caller will say.
+        serviceAreaTowns: input.serviceAreaTowns ?? input.context.serviceCounties,
       }),
       tools: [
         buildMcpTool({
