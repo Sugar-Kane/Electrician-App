@@ -44,6 +44,12 @@ export type StageStep = {
    * priced, picked up).
    */
   fill?: number;
+  /**
+   * Waiting on the customer: the rest of the bar is drawn in the brand yellow
+   * rather than the empty track. The estimate is yellow until it is sent, half
+   * green once sent, and green when the customer approves it.
+   */
+  waiting?: boolean;
 };
 
 /**
@@ -105,6 +111,12 @@ export type StageInput = {
   /** The parts were bought (picked up counts as bought). */
   materialsBought?: boolean;
   agreement: { sent: boolean; signed: boolean } | null;
+  /**
+   * The job's newest estimate: sent to the customer, and approved by them from
+   * its link. Null when none was made. Left out, the Estimate step is done as
+   * soon as the job is priced, as before.
+   */
+  estimate?: { sent: boolean; approved: boolean } | null;
   /** Work orders booked from this diagnostic. */
   followUpCount: number;
   canceled: boolean;
@@ -259,6 +271,18 @@ export function jobFlow(input: StageInput): FlowStage {
       if (step.key === "approval") {
         if (contractSigned) return { ...step, state: "done" as const, fill: undefined };
         if (contractSent) return partly(step, 1 / 2);
+      }
+      // Yellow until sent, half green once sent, green once approved. Signing
+      // the contract or doing the work accepts the price too, so an estimate
+      // nobody tapped Approve on does not stay yellow for ever.
+      if (step.key === "estimate" && stage.flow === "work_order" && input.estimate !== undefined && input.lineCount > 0) {
+        if (input.estimate?.approved || contractSigned || workBegun) return { ...step, state: "done" as const, fill: undefined };
+        return {
+          ...step,
+          state: step.state === "current" ? ("current" as const) : ("todo" as const),
+          fill: input.estimate?.sent ? 1 / 2 : 0,
+          waiting: true,
+        };
       }
       if (step.key === "scope" && stage.flow === "work_order") {
         if (materialsShare === 1) return { ...step, state: "done" as const, fill: undefined };

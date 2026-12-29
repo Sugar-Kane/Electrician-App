@@ -1,16 +1,18 @@
 import type { Metadata } from "next";
 import { CustomerDocumentLinks } from "@/components/customer-document-links";
 import { connection } from "next/server";
-import { FileText, History, Phone } from "lucide-react";
+import { CheckCircle2, FileText, History, Phone } from "lucide-react";
 
+import { EstimateResponse } from "@/components/estimate-response";
 import { createPublicClient } from "@/lib/supabase/public";
 
 /**
  * The customer's estimate, by the link they were texted or emailed.
  *
  * Laid out like the invoice page so the two read as one business's paperwork:
- * the total for the work, what it is for, and who to call. Nothing to sign and
- * nothing to pay here. When the business sends an updated estimate, this link
+ * the total for the work, what it is for, and who to call. The customer can
+ * approve it, or send a message asking for changes; nothing to sign and nothing
+ * to pay here. When the business sends an updated estimate, this link
  * says a newer one replaced it rather than showing an old figure as current.
  *
  * Reached by an unguessable token, not a session, through a read-only function
@@ -78,6 +80,7 @@ export default async function EstimateByLinkPage({ params }: { params: Promise<{
   const date = (iso: string | null) =>
     iso ? new Intl.DateTimeFormat("en-US", { timeZone, month: "short", day: "numeric", year: "numeric" }).format(new Date(iso)) : "";
   const replaced = estimate.status === "expired";
+  const approved = estimate.status === "approved";
   const lapsed = !replaced && await estimateHasLapsed(estimate.expires_at);
   const tel = (estimate.business_phone ?? "").replace(/[^\d+]/g, "");
 
@@ -104,9 +107,15 @@ export default async function EstimateByLinkPage({ params }: { params: Promise<{
           <p className="mt-5 rounded-control border border-caution/40 bg-caution-bg/40 p-3 text-sm leading-6">
             This estimate was valid until {date(estimate.expires_at)}. Call {estimate.business_name} for an up-to-date price.
           </p>
+        ) : approved ? (
+          <p className="mt-5 flex gap-2 rounded-control border border-positive/40 bg-positive-bg/40 p-3 text-sm leading-6">
+            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-positive" aria-hidden />
+            <span>You approved this estimate. {estimate.business_name} will send the contract for you to sign before any work starts.</span>
+          </p>
         ) : (
           <p className="mt-5 rounded-control border border-info/40 bg-info-bg/40 p-3 text-sm leading-6">
-            This is the total you will pay for the work. There is nothing to sign and nothing is due now.
+            This is the total you will pay for the work. Approving tells {estimate.business_name} to go ahead at this price; you
+            sign the contract before any work starts. Nothing is due now.
           </p>
         )}
 
@@ -153,6 +162,8 @@ export default async function EstimateByLinkPage({ params }: { params: Promise<{
             </div>
           ) : null}
         </dl>
+
+        {estimate.status === "sent" && !lapsed ? <EstimateResponse token={token} businessName={estimate.business_name} /> : null}
 
         {estimate.business_phone ? (
           <a

@@ -97,16 +97,17 @@ export function JobStageCard({
               onClick={() => goToFirst(STEP_TARGETS[step.key])}
               className="group/step flex h-full min-h-11 w-full flex-col justify-start rounded-chip pb-1 pt-0.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
             >
-              {step.fill !== undefined && step.fill > 0 && step.fill < 1 ? (
+              {step.waiting || (step.fill !== undefined && step.fill > 0 && step.fill < 1) ? (
                 // Part done: sent but not signed or paid, or materials listed
                 // and priced but not picked up. That share of the bar filled.
+                // Waiting on the customer (the estimate): the rest is yellow.
                 <span
                   className={`flex h-1.5 overflow-hidden rounded-full transition group-hover/step:opacity-80 ${
-                    step.state === "current" ? "bg-brand/35" : "bg-line"
+                    step.waiting ? "bg-brand" : step.state === "current" ? "bg-brand/35" : "bg-line"
                   }`}
                   aria-hidden
                 >
-                  <span className="h-full bg-positive" style={{ width: `${Math.round(step.fill * 100)}%` }} />
+                  <span className="h-full bg-positive" style={{ width: `${Math.round((step.fill ?? 0) * 100)}%` }} />
                 </span>
               ) : (
                 <span
@@ -126,7 +127,11 @@ export function JobStageCard({
               </span>
               <span className="sr-only">
                 ,{" "}
-                {step.fill !== undefined && step.fill > 0 && step.fill < 1
+                {step.waiting
+                  ? step.fill
+                    ? "sent, not approved yet"
+                    : "not sent yet"
+                  : step.fill !== undefined && step.fill > 0 && step.fill < 1
                   ? step.key === "invoice"
                     ? "sent, not paid yet"
                     : step.key === "approval"
