@@ -142,6 +142,47 @@ export async function getJobLatestEstimate(jobNumber: string): Promise<string> {
   return `EST-${String(row.estimate_number ?? "")} · ${money}${day}`;
 }
 
+/** Where the job's current estimate stands with the customer. */
+export type EstimateStanding = {
+  sent: boolean;
+  approved: boolean;
+  approvedAt: string | null;
+  /** The customer's latest "Request changes" message on this estimate, and when. */
+  changeMessage: string | null;
+  changesRequestedAt: string | null;
+};
+
+/**
+ * The newest estimate on the job, as the progress bar and the Estimate card
+ * read it: sent, approved by the customer, or sent back with a message. Null
+ * when the job has none. A newer estimate replaces the older ones, so only the
+ * newest counts.
+ */
+export async function getJobEstimateStanding(jobNumber: string): Promise<EstimateStanding | null> {
+  const context = await resolveContext();
+  if (!context) return null;
+  const jobId = await resolveJobId(jobNumber);
+  if (!jobId) return null;
+  const { data } = await context.database
+    .from("estimates")
+    .select("status, last_sent_at, approved_at, change_request_message, changes_requested_at")
+    .eq("organization_id", context.organizationId)
+    .eq("job_id", jobId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const row = data as Record<string, unknown> | null;
+  if (!row) return null;
+  const approved = str(row.status) === "approved";
+  return {
+    sent: approved || Boolean(str(row.last_sent_at)),
+    approved,
+    approvedAt: str(row.approved_at) || null,
+    changeMessage: str(row.change_request_message) || null,
+    changesRequestedAt: str(row.changes_requested_at) || null,
+  };
+}
+
 /** One of a job's invoices, as the lines panel shows it and the billing rules read it. */
 export type JobInvoiceSummary = InvoiceStanding & {
   /** "INV-9", as every other screen writes it. */

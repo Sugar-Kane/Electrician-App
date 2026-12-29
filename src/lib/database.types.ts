@@ -176,6 +176,9 @@ export type Database = {
       }
       estimates: {
         Row: {
+          approved_at: string | null
+          change_request_message: string | null
+          changes_requested_at: string | null
           created_at: string
           estimate_number: number
           expires_at: string | null
@@ -189,6 +192,9 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          approved_at?: string | null
+          change_request_message?: string | null
+          changes_requested_at?: string | null
           created_at?: string
           estimate_number?: number
           expires_at?: string | null
@@ -202,6 +208,9 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          approved_at?: string | null
+          change_request_message?: string | null
+          changes_requested_at?: string | null
           created_at?: string
           estimate_number?: number
           expires_at?: string | null
@@ -837,6 +846,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      approve_estimate_by_link: {
+        Args: { p_token: string }
+        Returns: string
+      }
+      request_estimate_changes_by_link: {
+        Args: { p_token: string; p_message: string }
+        Returns: string
+      }
       create_owner_workspace: {
         Args: {
           p_automatic_booking_radius_miles: number

@@ -1,7 +1,7 @@
 import "server-only";
 
 import { getJobContracts, getJobControls, getJobFollowUps } from "@/lib/job-data";
-import { getJobInvoices, getJobLines } from "@/lib/job-line-data";
+import { getJobEstimateStanding, getJobInvoices, getJobLines } from "@/lib/job-line-data";
 import { getJobWorkflow } from "@/lib/job-workflow-data";
 import { unbilledCents } from "@/lib/job-billing";
 import { jobProgress } from "@/lib/job-progress";
@@ -20,13 +20,14 @@ import type { PilotJob } from "@/lib/pilot-data";
  * steps in one trip instead (getJobProgressFacts).
  */
 export async function getJobFlowStage(job: PilotJob): Promise<FlowStage | null> {
-  const [controls, workflow, contracts, { jobId: lineJobId, lines, totals }, invoices, followUps] = await Promise.all([
+  const [controls, workflow, contracts, { jobId: lineJobId, lines, totals }, invoices, followUps, estimate] = await Promise.all([
     getJobControls(job.id),
     getJobWorkflow(job.id),
     getJobContracts(job.id),
     getJobLines(job.id),
     getJobInvoices(job.id),
     getJobFollowUps(job.id),
+    getJobEstimateStanding(job.id).catch(() => null),
   ]);
   if (!controls) return null;
 
@@ -92,6 +93,7 @@ export async function getJobFlowStage(job: PilotJob): Promise<FlowStage | null> 
     materialsReady: Boolean(controls.materialsReadyAt),
     materialsBought: Boolean(controls.materialsBoughtAt || controls.materialsReadyAt),
     agreement,
+    estimate: estimate ? { sent: estimate.sent, approved: estimate.approved } : null,
     followUpCount: followUps.booked.length,
     diagnosticFeeDue:
       controls.diagnostic.feeCents > 0 &&

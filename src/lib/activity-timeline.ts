@@ -99,6 +99,8 @@ const WORDS: Record<string, { kind: ActivityKind; title: string }> = {
   "job.no_show": { kind: "appointment", title: "Nobody home" },
   "estimate.sent": { kind: "money", title: "Estimate sent" },
   "estimate.approved": { kind: "money", title: "Estimate approved" },
+  // The customer's own words are in metadata.note, shown as the second line.
+  "estimate.changes_requested": { kind: "money", title: "Customer asked for changes to the estimate" },
   "invoice.sent": { kind: "money", title: "Invoice sent" },
   "invoice.paid": { kind: "money", title: "Invoice paid" },
   "invoice.partially_paid": { kind: "money", title: "Part payment received" },

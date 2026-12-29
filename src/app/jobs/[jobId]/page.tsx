@@ -40,7 +40,7 @@ import {
 } from "@/lib/job-data";
 import { getJobIntake } from "@/lib/job-intake";
 import { getJobConversation, getMessagingContext } from "@/lib/messaging";
-import { getJobInvoices, getJobLatestEstimate, getJobLines, getJobStock, getStockOptions } from "@/lib/job-line-data";
+import { getJobEstimateStanding, getJobInvoices, getJobLatestEstimate, getJobLines, getJobStock, getStockOptions } from "@/lib/job-line-data";
 import { SendEstimate } from "@/components/send-estimate";
 import { getJobPhotos } from "@/lib/job-photo-data";
 import { getJobWorkflow } from "@/lib/job-workflow-data";
@@ -134,6 +134,7 @@ export default async function JobDetailPage({
     lastEstimate,
     changeOrders,
     paymentPlan,
+    estimateStanding,
   ] = await Promise.all([
     getJob(jobId),
     getJobVisitsByNumber(jobId).catch(() => []),
@@ -150,6 +151,7 @@ export default async function JobDetailPage({
     getJobLatestEstimate(jobId).catch(() => ""),
     getJobChangeOrders(jobId).catch(() => null),
     getJobPaymentPlan(jobId).catch(() => null),
+    getJobEstimateStanding(jobId).catch(() => null),
   ]);
   if (!job) notFound();
 
@@ -306,6 +308,7 @@ export default async function JobDetailPage({
         }
       : null,
     followUpCount: followUps.booked.length,
+    estimate: estimateStanding ? { sent: estimateStanding.sent, approved: estimateStanding.approved } : null,
     diagnosticFeeDue,
     feeInvoice: job.kindOfWork === "Diagnostic" ? feeInvoice : "none",
     feeLabel: controls?.diagnostic.feeCents ? formatCents(controls.diagnostic.feeCents) : "",
@@ -843,6 +846,20 @@ export default async function JobDetailPage({
     const step = stage.steps.find((entry) => entry.key === key);
     return step && step.state !== "done" && step.fill ? step.fill : undefined;
   };
+  // The customer's answer to the estimate: approved, or sent back with a
+  // message that waits until a new estimate goes out.
+  const changesPending = Boolean(estimateStanding && !estimateStanding.approved && estimateStanding.changeMessage);
+  const estimateWords = !estimateStanding || lines.length === 0
+    ? lines.length > 0 ? "not sent" : ""
+    : estimateStanding.approved
+      ? "approved"
+      : changesPending
+        ? "changes requested"
+        : estimateStanding.sent
+          ? "sent, awaiting approval"
+          : "not sent";
+  const when = (iso: string) =>
+    new Intl.DateTimeFormat("en-US", { timeZone: controls?.timeZone || "UTC", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
   const beforeArrival = state === "scheduled" || state === "en_route";
   // The step being worked, as one card sees it (diagnosing and choosing what
   // happens next share a card), for scrolling to it once it changes.
@@ -1184,7 +1201,32 @@ export default async function JobDetailPage({
             </div>
           </StepCard>
 
-          <StepCard id="estimate" number={2} title="Estimate" state={stepState("estimate")} open={askedCard === "estimate"} summary={totals.subtotalCents > 0 ? `Estimate ${formatCents(totals.subtotalCents)}` : "Not priced yet"}>
+          <StepCard
+            id="estimate"
+            number={2}
+            title="Estimate"
+            state={stepState("estimate")}
+            fill={stepFill("estimate")}
+            open={askedCard === "estimate" || changesPending}
+            summary={totals.subtotalCents > 0 ? `Estimate ${formatCents(totals.subtotalCents)}${estimateWords ? ` · ${estimateWords}` : ""}` : "Not priced yet"}
+          >
+            {estimateStanding?.approved ? (
+              <p role="status" className="mb-3 flex gap-2 rounded-control border border-positive/30 bg-positive-bg p-3 text-sm leading-6">
+                <Check className="mt-0.5 h-4 w-4 shrink-0 text-positive" aria-hidden />
+                <span>
+                  The customer approved the estimate{estimateStanding.approvedAt ? ` on ${when(estimateStanding.approvedAt)}` : ""}. Next, they sign the
+                  contract.
+                </span>
+              </p>
+            ) : changesPending && estimateStanding?.changeMessage ? (
+              <div role="status" className="mb-3 rounded-control border border-caution/40 bg-caution-bg p-3 text-sm leading-6">
+                <p className="font-semibold">
+                  The customer asked for changes{estimateStanding.changesRequestedAt ? ` · ${when(estimateStanding.changesRequestedAt)}` : ""}
+                </p>
+                <p className="mt-1 whitespace-pre-line [overflow-wrap:anywhere]">“{estimateStanding.changeMessage}”</p>
+                <p className="mt-2 text-ink-muted">Update the work and materials below, then send the estimate again.</p>
+              </div>
+            ) : null}
             {listItems.length > 0 && state !== "completed" ? <AddMaterialsToEstimate count={listItems.length} /> : null}
             <JobScope
               key={controls.scopeOfWork}
